@@ -1996,11 +1996,11 @@
       selectedGuideIds: [],
       team: [
         { id: 'u-1', name: 'Arul Britto', email: 'arul.britto@kantar.com', role: 'Workspace Admin', group: 'Enablement', status: 'Active' },
-        { id: 'u-2', name: 'Archana Iyer', email: 'archana.iyer@meridian-corp.example', role: 'Reviewer', group: 'BI Tool Owners', status: 'Active' },
-        { id: 'u-3', name: 'Meera Nair', email: 'meera.nair@meridian-corp.example', role: 'Publisher', group: 'Operations', status: 'Active' },
-        { id: 'u-4', name: 'David Chen', email: 'david.chen@meridian-corp.example', role: 'Editor', group: 'Product Design', status: 'Active' },
-        { id: 'u-5', name: 'Priya Sharma', email: 'priya.sharma@meridian-corp.example', role: 'Org Admin', group: 'IT Security', status: 'Active' },
-        { id: 'u-6', name: 'Samir Patel', email: 'samir.patel@meridian-corp.example', role: 'Viewer', group: 'Regional Sales', status: 'Active' }
+        { id: 'u-2', name: 'Archana Eshwaran', email: 'archana.eshwaran@kantar.com', role: 'Reviewer', group: 'BI Tool Owners', status: 'Active' },
+        { id: 'u-3', name: 'Rishika Murthy', email: 'rishika.murthy@kantar.com', role: 'Publisher', group: 'Operations', status: 'Active' },
+        { id: 'u-4', name: 'Suslov Georgy', email: 'suslov.georgy@kantar.com', role: 'Editor', group: 'Product Design', status: 'Active' },
+        { id: 'u-5', name: 'Vineeth Vijayan', email: 'vineeth.vijayan@kantar.com', role: 'Org Admin', group: 'IT Security', status: 'Active' },
+        { id: 'u-6', name: 'Krishna Sagiraju', email: 'krishna.sagiraju@kantar.com', role: 'Viewer', group: 'Regional Sales', status: 'Active' }
       ],
       templates: [
         { id: 'tpl-1', name: 'Dashboard Guide', category: 'Dashboard Guide', owner: 'BI Analytics', locked: false, uses: 42, desc: 'Open → filter → read KPIs → export (with tip blocks).', sections: ['1. Open & Filter', '2. Read & Export'], steps: [{ title: 'Open dashboard view', instruction: 'Navigate to the published dashboard and verify the refresh timestamp.', screenKey: 'pbi-overview' }, { title: 'Apply primary filter', instruction: 'Select the required region or business unit.', screenKey: 'pbi-filters' }] },
@@ -2047,7 +2047,7 @@
           steps: pbiStepsLive,
           liveSnapshot: pbiPublishedSnapshot,
           versions: [
-            { id: 'ver-1', number: '1.0', kind: 'published', note: 'Initial approved release with PII redaction', by: 'Meera Nair', at: '2026-11-18 09:42', snapshot: pbiPublishedSnapshot }
+            { id: 'ver-1', number: '1.0', kind: 'published', note: 'Initial approved release with PII redaction', by: 'Rishika Murthy', at: '2026-11-18 09:42', snapshot: pbiPublishedSnapshot }
           ],
           comments: [
             { id: 'cm-1', stepId: 'st-4', authorId: 'u-2', body: 'Verified against November Power BI release. @Arul Britto, let us watch Step 4 drop-off.', at: '2026-11-18 09:15', resolved: false }
@@ -2205,10 +2205,10 @@
         }
       ],
       auditLog: [
-        { id: 'au-1', ts: '2026-11-25 10:05', actor: 'Arul Britto', role: 'Workspace Admin', action: 'review.requested', target: 'Okta MFA & Corporate VPN Enrollment', detail: 'Assigned reviewer: Archana Iyer', ip: '10.42.18.9' },
-        { id: 'au-2', ts: '2026-11-24 11:20', actor: 'Archana Iyer', role: 'Reviewer', action: 'review.approved', target: 'Figma Design Token Handoff in Dev Mode', detail: 'Approved v1.0 for Product Design group', ip: '10.42.19.44' },
-        { id: 'au-3', ts: '2026-11-18 09:42', actor: 'Meera Nair', role: 'Publisher', action: 'guide.published', target: 'How to Filter a Power BI Sales Dashboard', detail: 'Published v1.0 · Audience: Organization only · 7 PII items redacted', ip: '10.42.20.11' },
-        { id: 'au-4', ts: '2026-11-15 16:04', actor: 'Priya Sharma', role: 'Org Admin', action: 'policy.updated', target: 'Sharing Policy', detail: 'Public links kept disabled (Organization policy)', ip: '10.42.10.2' }
+        { id: 'au-1', ts: '2026-11-25 10:05', actor: 'Arul Britto', role: 'Workspace Admin', action: 'review.requested', target: 'Okta MFA & Corporate VPN Enrollment', detail: 'Assigned reviewer: Archana Eshwaran', ip: '10.42.18.9' },
+        { id: 'au-2', ts: '2026-11-24 11:20', actor: 'Archana Eshwaran', role: 'Reviewer', action: 'review.approved', target: 'Figma Design Token Handoff in Dev Mode', detail: 'Approved v1.0 for Product Design group', ip: '10.42.19.44' },
+        { id: 'au-3', ts: '2026-11-18 09:42', actor: 'Rishika Murthy', role: 'Publisher', action: 'guide.published', target: 'How to Filter a Power BI Sales Dashboard', detail: 'Published v1.0 · Audience: Organization only · 7 PII items redacted', ip: '10.42.20.11' },
+        { id: 'au-4', ts: '2026-11-15 16:04', actor: 'Vineeth Vijayan', role: 'Org Admin', action: 'policy.updated', target: 'Sharing Policy', detail: 'Public links kept disabled (Organization policy)', ip: '10.42.10.2' }
       ],
       /* Editor / Reader / Modal transient UI state */
       activeGuideId: null,
@@ -2616,7 +2616,7 @@
                         <span style="font-weight:600">${esc(g.title)}</span>
                         ${statusBadgeHtml(g.status)}
                       </div>
-                      <div class="meta" style="margin-top:2px">Reviewer: Archana Iyer · Updated ${esc(g.updatedAt)}</div>
+                      <div class="meta" style="margin-top:2px">Reviewer: Archana Eshwaran · Updated ${esc(g.updatedAt)}</div>
                     </div>
                     <button class="btn btn-sm" data-open-editor="${g.id}">Open in editor</button>
                   </div>
@@ -4259,7 +4259,7 @@
       ribbons.push(`<div class="editor-ribbon ribbon-info"><span>Live version <strong>v${esc(g.versionNumber)}</strong> is unchanged for readers. You’re editing newer draft <strong>v${esc(g.draftVersionNumber)}</strong>.</span><button class="btn btn-sm" id="ed-compare-live">Compare with live</button></div>`);
     }
     if (inReviewLocked) {
-      ribbons.push(`<div class="editor-ribbon ribbon-warn"><span><strong>In Review:</strong> Editing is paused while Archana Iyer checks this guide.</span>${caps.requestReview ? `<button class="btn btn-sm" id="ed-withdraw-review">Withdraw review request</button>` : ''}</div>`);
+      ribbons.push(`<div class="editor-ribbon ribbon-warn"><span><strong>In Review:</strong> Editing is paused while Archana Eshwaran checks this guide.</span>${caps.requestReview ? `<button class="btn btn-sm" id="ed-withdraw-review">Withdraw review request</button>` : ''}</div>`);
     } else if (aiDraftCount > 0 || piiPendingCount > 0) {
       ribbons.push(`<div class="editor-ribbon ribbon-ai"><span>${icon('sparkle', 14)} <strong>Review checklist:</strong> ${aiDraftCount} step(s) marked AI draft · ${piiPendingCount} unresolved sensitive-data flag(s).</span><div style="display:flex;gap:6px"><button class="btn btn-sm btn-ai-soft" id="ed-ribbon-copilot">Open Copilot</button>${aiDraftCount > 0 && canEditGuide ? `<button class="btn btn-sm" id="ed-accept-all-ai">Accept all AI text</button>` : ''}</div></div>`);
     }
@@ -4580,7 +4580,7 @@
         <div style="display:flex;flex-direction:column;gap:10px">
           <div class="field">
             <label for="ed-comment-in">Add comment on Step ${STATE.activeStepIndex + 1} (supports @mentions)</label>
-            <textarea id="ed-comment-in" class="textarea" rows="2" placeholder="Ask @Archana or @Meera…"></textarea>
+            <textarea id="ed-comment-in" class="textarea" rows="2" placeholder="Ask @Archana or @Rishika…"></textarea>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
               ${STATE.team.slice(0, 4).map(m => `<button type="button" class="btn btn-ghost btn-sm" data-mention-chip="@${esc(m.name)}">@${esc(m.name.split(' ')[0])}</button>`).join('')}
             </div>
@@ -4996,10 +4996,10 @@
     const demoArch = document.getElementById('ed-demo-archana');
     if (demoArch) demoArch.onclick = () => {
       g.status = 'Approved';
-      g.versions.unshift({ id: 'ver-' + Date.now(), number: g.draftVersionNumber, kind: 'review', note: 'Approved by Archana Iyer (Demo)', by: 'Archana Iyer', at: nowStamp(), snapshot: null });
-      logAudit('review.approved', g.title, 'Approved by Archana Iyer (Reviewer)');
+      g.versions.unshift({ id: 'ver-' + Date.now(), number: g.draftVersionNumber, kind: 'review', note: 'Approved by Archana Eshwaran (Demo)', by: 'Archana Eshwaran', at: nowStamp(), snapshot: null });
+      logAudit('review.approved', g.title, 'Approved by Archana Eshwaran (Reviewer)');
       renderEditor();
-      showToast('Archana Iyer approved this guide — ready to publish', 'ok');
+      showToast('Archana Eshwaran approved this guide — ready to publish', 'ok');
     };
     const appBtn = document.getElementById('ed-approve-btn');
     if (appBtn) appBtn.onclick = () => {
@@ -5795,7 +5795,7 @@
     const c = STATE.conflictState;
     if (!c) return;
     openModal('Resolve edit conflict (409)', `
-      <p style="margin:0">Archana Iyer saved changes to <strong>${esc(c.stepTitle)}</strong> while your draft was offline.</p>
+      <p style="margin:0">Archana Eshwaran saved changes to <strong>${esc(c.stepTitle)}</strong> while your draft was offline.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="card card-pad"><strong>Your version</strong><p class="meta">${esc(c.mine)}</p></div>
         <div class="card card-pad"><strong>Archana’s version</strong><p class="meta">${esc(c.theirs)}</p></div>

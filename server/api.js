@@ -688,7 +688,7 @@ export function createApiHandler(db, uploadsDir) {
         if (!isDemoArchana && !caps.canApproveThisGuide) {
           return problem(res, 403, 'SEPARATION_OF_DUTIES', 'Cannot approve', caps.cannotApproveReason);
         }
-        const approverName = isDemoArchana ? 'Archana Iyer' : user.display_name;
+        const approverName = isDemoArchana ? 'Archana Eshwaran' : user.display_name;
         const approverId = isDemoArchana ? 'u-2' : user.id;
         const approverRole = isDemoArchana ? 'Reviewer' : caps.role;
 

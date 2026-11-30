@@ -423,7 +423,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
       const list = g.comments.filter(c => c.stepId === step.id);
       return `
         <div style="display:flex;flex-direction:column;gap:10px">
-          <div class="field"><label for="ed-comment-in">Comment on Step ${STATE.activeStepIndex + 1}</label><textarea id="ed-comment-in" class="textarea" rows="2" placeholder="Mention @Archana or @Meera…"></textarea>
+          <div class="field"><label for="ed-comment-in">Comment on Step ${STATE.activeStepIndex + 1}</label><textarea id="ed-comment-in" class="textarea" rows="2" placeholder="Mention @Archana or @Rishika…"></textarea>
             <div style="display:flex;gap:4px;flex-wrap:wrap">${STATE.team.slice(0, 4).map(m => `<button type="button" class="btn btn-ghost btn-sm" data-mention-chip="@${esc(m.name)}">@${esc(m.name.split(' ')[0])}</button>`).join('')}</div>
           </div>
           <button class="btn btn-primary btn-sm" id="ed-post-comment">Post comment</button>
@@ -556,7 +556,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
     });
     document.getElementById('ed-demo-archana')?.addEventListener('click', async () => {
       const res = await api(`/v1/guides/${g.id}/reviews/approve`, { method: 'POST', body: { demoReviewer: true } });
-      Object.assign(g, res.guide); renderEditor(); showToast('Archana Iyer approved (Demo)', 'ok');
+      Object.assign(g, res.guide); renderEditor(); showToast('Archana Eshwaran approved (Demo)', 'ok');
     });
     document.getElementById('ed-approve-btn')?.addEventListener('click', async () => {
       try {

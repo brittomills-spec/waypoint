@@ -343,11 +343,11 @@ export function seedDatabase(db) {
 
   const users = [
     ['u-1', 'org-1', 'arul.britto@kantar.com', 'Arul Britto', 'AB', 'Lead Enablement Architect', 'Workspace Admin', 'Enablement'],
-    ['u-2', 'org-1', 'archana.iyer@meridian-corp.example', 'Archana Iyer', 'AI', 'BI Platform Owner', 'Reviewer', 'BI Tool Owners'],
-    ['u-3', 'org-1', 'meera.nair@meridian-corp.example', 'Meera Nair', 'MN', 'Operations Enablement Lead', 'Publisher', 'Operations'],
-    ['u-4', 'org-1', 'david.chen@meridian-corp.example', 'David Chen', 'DC', 'Staff Product Designer', 'Editor', 'Product Design'],
-    ['u-5', 'org-1', 'priya.sharma@meridian-corp.example', 'Priya Sharma', 'PS', 'VP Information Security', 'Org Admin', 'IT Security'],
-    ['u-6', 'org-1', 'samir.patel@meridian-corp.example', 'Samir Patel', 'SP', 'Regional Sales Manager', 'Viewer', 'Regional Sales']
+    ['u-2', 'org-1', 'archana.eshwaran@kantar.com', 'Archana Eshwaran', 'AE', 'BI Platform Owner', 'Reviewer', 'BI Tool Owners'],
+    ['u-3', 'org-1', 'rishika.murthy@kantar.com', 'Rishika Murthy', 'RM', 'Operations Enablement Lead', 'Publisher', 'Operations'],
+    ['u-4', 'org-1', 'suslov.georgy@kantar.com', 'Suslov Georgy', 'SG', 'Staff Product Designer', 'Editor', 'Product Design'],
+    ['u-5', 'org-1', 'vineeth.vijayan@kantar.com', 'Vineeth Vijayan', 'VV', 'VP Information Security', 'Org Admin', 'IT Security'],
+    ['u-6', 'org-1', 'krishna.sagiraju@kantar.com', 'Krishna Sagiraju', 'KS', 'Regional Sales Manager', 'Viewer', 'Regional Sales']
   ];
   const insUser = db.prepare('INSERT INTO users (id, org_id, email, display_name, initials, title, role, group_name) VALUES (?,?,?,?,?,?,?,?)');
   users.forEach(u => insUser.run(...u));
@@ -479,7 +479,7 @@ export function seedDatabase(db) {
   );
 
   db.prepare(`INSERT INTO guide_versions (id, guide_id, number, kind, note, created_by, snapshot_json, created_at) VALUES (?,?,?,?,?,?,?,?)`)
-    .run('ver-pbi-1', 'g-pbi', '1.0', 'published', 'Initial approved release with PII redaction', 'Meera Nair', JSON.stringify(pbiSnap), '2026-11-18 09:42');
+    .run('ver-pbi-1', 'g-pbi', '1.0', 'published', 'Initial approved release with PII redaction', 'Rishika Murthy', JSON.stringify(pbiSnap), '2026-11-18 09:42');
 
   db.prepare(`INSERT INTO comments (id, guide_id, step_id, author_id, body, mentions_json, resolved, created_at) VALUES (?,?,?,?,?,?,?,?)`)
     .run('cm-1', 'g-pbi', 'st-4', 'u-2', 'Verified against November Power BI release. @Arul Britto, let us watch Step 4 drop-off.', JSON.stringify(['Arul Britto']), 0, '2026-11-18 09:15');
@@ -521,10 +521,10 @@ export function seedDatabase(db) {
   insEvt.run('wd-fb-1', 'org-1', 'g-wd', '2.1', 'sess-wd-1', 'u-6', 'feedback', 2, JSON.stringify({ helpful: true, reason: 'Clear steps', text: 'Receipt thresholds were crystal clear.' }), '2026-11-22 12:00');
 
   // Seed initial hash-chained audit logs
-  appendAudit(db, { actorId: 'u-5', actorName: 'Priya Sharma', role: 'Org Admin', action: 'policy.updated', target: 'Sharing Policy', detail: 'Public links kept disabled (Organization policy)', ip: '10.42.10.2' });
-  appendAudit(db, { actorId: 'u-3', actorName: 'Meera Nair', role: 'Publisher', action: 'guide.published', target: 'How to Filter a Power BI Sales Dashboard', detail: 'Published v1.0 · Audience: Organization only · 7 PII items redacted', ip: '10.42.20.11' });
-  appendAudit(db, { actorId: 'u-2', actorName: 'Archana Iyer', role: 'Reviewer', action: 'review.approved', target: 'Figma Design Token Handoff in Dev Mode', detail: 'Approved v1.0 for Product Design group', ip: '10.42.19.44' });
-  appendAudit(db, { actorId: 'u-1', actorName: 'Arul Britto', role: 'Workspace Admin', action: 'review.requested', target: 'Okta MFA & Corporate VPN Enrollment', detail: 'Assigned reviewer: Archana Iyer', ip: '10.42.18.9' });
+  appendAudit(db, { actorId: 'u-5', actorName: 'Vineeth Vijayan', role: 'Org Admin', action: 'policy.updated', target: 'Sharing Policy', detail: 'Public links kept disabled (Organization policy)', ip: '10.42.10.2' });
+  appendAudit(db, { actorId: 'u-3', actorName: 'Rishika Murthy', role: 'Publisher', action: 'guide.published', target: 'How to Filter a Power BI Sales Dashboard', detail: 'Published v1.0 · Audience: Organization only · 7 PII items redacted', ip: '10.42.20.11' });
+  appendAudit(db, { actorId: 'u-2', actorName: 'Archana Eshwaran', role: 'Reviewer', action: 'review.approved', target: 'Figma Design Token Handoff in Dev Mode', detail: 'Approved v1.0 for Product Design group', ip: '10.42.19.44' });
+  appendAudit(db, { actorId: 'u-1', actorName: 'Arul Britto', role: 'Workspace Admin', action: 'review.requested', target: 'Okta MFA & Corporate VPN Enrollment', detail: 'Assigned reviewer: Archana Eshwaran', ip: '10.42.18.9' });
 }
 
 // Allow `node server/db.js --reset` CLI execution

@@ -88,7 +88,7 @@ export function renderHomeView(main, { refreshBootstrap, openCreateGuideModal, o
                       <span style="font-weight:600">${esc(g.title)}</span>
                       ${statusBadgeHtml(g.status)}
                     </div>
-                    <div class="meta" style="margin-top:2px">Reviewer: Archana Iyer · Updated ${esc(g.updatedAt)}</div>
+                    <div class="meta" style="margin-top:2px">Reviewer: ${esc(STATE.team.find(u => u.id === g.reviewerId)?.name || 'Archana Eshwaran')} · Updated ${esc(g.updatedAt)}</div>
                   </div>
                   <button class="btn btn-sm" data-open-editor="${g.id}">Open in editor</button>
                 </div>
