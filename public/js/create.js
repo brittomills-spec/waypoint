@@ -1,6 +1,6 @@
 import { icon, esc, renderMockScreen } from './icons.js';
 import { STATE, showToast, openModal, closeModal } from './state.js';
-import { api } from './api.js';
+import { api, uploadMediaFile } from './api.js';
 
 let creationFiles = [];
 let activeJobId = null;
@@ -27,7 +27,7 @@ export function createGuideFlow({ refreshBootstrap, openEditor, navigateTo }) {
 
     const methods = [
       { id: 'screens', title: 'A. Upload screenshots', desc: 'PNG, JPG, WebP, GIF · AI detects UI, orders steps & flags PII', phase: 'MVP', rec: true },
-      { id: 'video', title: 'B. Upload video', desc: 'MP4 / MOV / WebM ≤ 30 min · Keyframe & transcript extraction', phase: 'Phase 2 demo' },
+      { id: 'video', title: 'B. Upload video', desc: 'MP4, WebM, MOV ≤ 60 MB · Playable video guide or AI keyframe extraction', phase: 'Available' },
       { id: 'record', title: 'C. Record screen', desc: 'Chrome extension click & mask capture', phase: 'Phase 2 / Future' },
       { id: 'doc', title: 'D. Import PDF / document', desc: 'PDF, DOCX, PPTX · Extract pages & steps', phase: 'Phase 2 demo' },
       { id: 'scratch', title: 'E. Start from scratch', desc: 'Blank 1-step draft with block editor', phase: 'MVP' },
@@ -54,6 +54,7 @@ export function createGuideFlow({ refreshBootstrap, openEditor, navigateTo }) {
     document.querySelectorAll('[data-cmethod]').forEach(btn => btn.onclick = async () => {
       const m = btn.dataset.cmethod;
       if (m === 'screens') renderScreenshotUploadModal();
+      else if (m === 'video') renderVideoUploadModal();
       else if (m === 'scratch') {
         closeModal();
         const res = await api('/v1/guides', { method: 'POST', body: { method: 'scratch', title: prefillTitle || 'Untitled Guide' } });
@@ -76,6 +77,201 @@ export function createGuideFlow({ refreshBootstrap, openEditor, navigateTo }) {
           { name: '04-export.png', screenKey: 'pbi-export', width: 1920, height: 1080, size: '590 KB', status: 'ready' }
         ];
         startServerAiPipeline(true, `Phase 2 ${m} sample`);
+      }
+    });
+  }
+
+  let uploadedVideo = null;
+  let videoBusyMsg = '';
+
+  function renderVideoUploadModal() {
+    openModal('B. Upload video walkthrough', `
+      <div class="drop-zone" id="video-drop-zone">
+        <div style="color:var(--brand-link)">${icon('video', 28)}</div>
+        <div><strong>Drag &amp; drop an MP4, WebM, or MOV video (up to 60 MB)</strong><div class="meta">Uploads cleanly to <code>POST /v1/uploads</code> with byte-range streaming for smooth playback</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+          <label class="btn btn-primary btn-sm" style="cursor:pointer">Choose video file<input type="file" id="video-file-input" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" style="display:none" /></label>
+          <button class="btn btn-sm" id="video-demo-btn">${icon('sparkle', 14)} Use sample demo instead</button>
+        </div>
+      </div>
+
+      ${videoBusyMsg ? `<div class="callout-box callout-note" role="status">${esc(videoBusyMsg)}</div>` : ''}
+
+      ${uploadedVideo ? `
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong>${esc(uploadedVideo.name)}</strong>
+            <span class="meta">${uploadedVideo.width}×${uploadedVideo.height} · ${uploadedVideo.durationLabel} · ${esc(uploadedVideo.size)}</span>
+          </div>
+          <div style="aspect-ratio:16/9;background:#111827;border-radius:4px;overflow:hidden">
+            <video id="vid-upload-player" src="${esc(uploadedVideo.mediaUrl)}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:contain;display:block"></video>
+          </div>
+          <p class="meta" style="margin:0">Choose <strong>Extract steps from video (AI)</strong> to capture up to 5 keyframe screenshots automatically, or <strong>Create playable video guide</strong> to keep the full video directly on Step 1.</p>
+        </div>
+      ` : ''}
+    `, `
+      <button class="btn" id="vid-back-btn">Back</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="vid-direct-btn" ${!uploadedVideo || videoBusyMsg ? 'disabled' : ''}>Create playable video guide</button>
+        <button class="btn btn-ai" id="vid-extract-btn" ${!uploadedVideo || videoBusyMsg ? 'disabled' : ''}>${icon('sparkle', 15)} Extract steps from video (AI)</button>
+      </div>
+    `, 'modal-lg');
+
+    document.getElementById('vid-back-btn').onclick = () => { uploadedVideo = null; videoBusyMsg = ''; openCreateGuideModal(); };
+    document.getElementById('video-demo-btn').onclick = () => {
+      creationFiles = [
+        { name: '01-overview.png', screenKey: 'pbi-overview', width: 1920, height: 1080, size: '540 KB', status: 'ready' },
+        { name: '02-filters.png', screenKey: 'pbi-filters', width: 1920, height: 1080, size: '580 KB', status: 'ready' },
+        { name: '03-india.png', screenKey: 'pbi-india', width: 1920, height: 1080, size: '610 KB', status: 'ready' },
+        { name: '04-export.png', screenKey: 'pbi-export', width: 1920, height: 1080, size: '590 KB', status: 'ready' }
+      ];
+      startServerAiPipeline(true, 'Video demo sample', null, 'video');
+    };
+
+    const handleVideoFile = async (file) => {
+      if (!file) return;
+      if (file.size > 60 * 1024 * 1024) {
+        showToast('Video exceeds 60 MB limit. Trim or compress under 60 MB.', 'err');
+        return;
+      }
+      videoBusyMsg = `Uploading "${file.name}" (${Math.max(1, Math.round(file.size / 1024))} KB)…`;
+      renderVideoUploadModal();
+
+      let width = 1920, height = 1080, durationSec = 0;
+      const objUrl = URL.createObjectURL(file);
+      await new Promise(resolve => {
+        const v = document.createElement('video');
+        v.preload = 'metadata';
+        v.onloadedmetadata = () => {
+          width = v.videoWidth || 1920;
+          height = v.videoHeight || 1080;
+          durationSec = Number.isFinite(v.duration) ? v.duration : 0;
+          resolve();
+        };
+        v.onerror = () => resolve();
+        v.src = objUrl;
+      });
+      URL.revokeObjectURL(objUrl);
+
+      try {
+        const up = await uploadMediaFile(file, { width, height });
+        const mins = Math.floor(durationSec / 60);
+        const secs = Math.round(durationSec % 60);
+        uploadedVideo = {
+          id: up.asset.id,
+          name: file.name,
+          mimeType: file.type || 'video/mp4',
+          mediaUrl: up.asset.url,
+          storage_key: up.asset.url?.split('/').pop(),
+          checksum: up.asset.checksum,
+          width,
+          height,
+          durationSec,
+          durationLabel: durationSec > 0 ? `${mins}:${String(secs).padStart(2, '0')}` : 'Video',
+          size: file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`
+        };
+        videoBusyMsg = '';
+      } catch (err) {
+        videoBusyMsg = '';
+        showToast(err.message || 'Video upload failed', 'err');
+      }
+      renderVideoUploadModal();
+    };
+
+    const dz = document.getElementById('video-drop-zone');
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag-active'); };
+    dz.ondragleave = () => dz.classList.remove('drag-active');
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag-active'); handleVideoFile(e.dataTransfer.files[0]); };
+    document.getElementById('video-file-input').onchange = e => handleVideoFile(e.target.files[0]);
+
+    document.getElementById('vid-direct-btn')?.addEventListener('click', () => {
+      if (!uploadedVideo) return;
+      startServerAiPipeline(false, 'Video Guide', [{
+        id: uploadedVideo.id,
+        filename: uploadedVideo.name,
+        mimeType: uploadedVideo.mimeType,
+        storage_key: uploadedVideo.storage_key,
+        mediaUrl: uploadedVideo.mediaUrl,
+        width: uploadedVideo.width,
+        height: uploadedVideo.height,
+        low_res: uploadedVideo.width < 640
+      }], 'video');
+    });
+
+    document.getElementById('vid-extract-btn')?.addEventListener('click', async () => {
+      if (!uploadedVideo) return;
+      const player = document.getElementById('vid-upload-player');
+      const dur = uploadedVideo.durationSec || player?.duration || 0;
+      if (!dur || !player) {
+        document.getElementById('vid-direct-btn').click();
+        return;
+      }
+      videoBusyMsg = 'Extracting keyframe screenshots from video…';
+      renderVideoUploadModal();
+
+      try {
+        const fractions = dur >= 10 ? [0.08, 0.28, 0.5, 0.72, 0.9] : [0.15, 0.5, 0.85];
+        const v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.src = uploadedVideo.mediaUrl;
+        await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+
+        const cw = Math.min(1280, v.videoWidth || 1280);
+        const ch = Math.max(240, Math.round(cw * ((v.videoHeight || 720) / (v.videoWidth || 1280))));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        const extracted = [];
+
+        for (let i = 0; i < fractions.length; i++) {
+          const ts = Math.max(0.1, Math.min(dur - 0.1, dur * fractions[i]));
+          await new Promise(res => {
+            const onSeeked = () => { v.removeEventListener('seeked', onSeeked); res(); };
+            v.addEventListener('seeked', onSeeked);
+            v.currentTime = ts;
+          });
+          ctx.drawImage(v, 0, 0, cw, ch);
+          const dataUrl = canvas.toDataURL('image/png');
+          const m = Math.floor(ts / 60);
+          const s = Math.round(ts % 60);
+          const tsLbl = `${m}:${String(s).padStart(2, '0')}`;
+          const base = uploadedVideo.name.replace(/\.[^.]+$/, '');
+          const up = await api('/v1/uploads', {
+            method: 'POST',
+            body: { filename: `${base}-frame-${i + 1}.png`, mimeType: 'image/png', dataUrl, width: cw, height: ch }
+          });
+          extracted.push({
+            id: up.asset.id,
+            filename: `${base}-frame-${i + 1}.png`,
+            storage_key: up.asset.url?.split('/').pop(),
+            mediaUrl: up.asset.url,
+            checksum: up.asset.checksum,
+            width: cw,
+            height: ch,
+            timestampLabel: tsLbl,
+            stepTitle: `Step ${i + 1} (${tsLbl})`,
+            guideTitle: `Walkthrough — ${base}`,
+            sourceVideoUrl: uploadedVideo.mediaUrl,
+            sourceVideoName: uploadedVideo.name
+          });
+        }
+        videoBusyMsg = '';
+        startServerAiPipeline(false, 'Video Keyframes', extracted, 'video');
+      } catch (_) {
+        videoBusyMsg = '';
+        showToast('Could not extract frames in browser; creating playable video guide directly.', 'warn');
+        startServerAiPipeline(false, 'Video Guide', [{
+          id: uploadedVideo.id,
+          filename: uploadedVideo.name,
+          mimeType: uploadedVideo.mimeType,
+          storage_key: uploadedVideo.storage_key,
+          mediaUrl: uploadedVideo.mediaUrl,
+          width: uploadedVideo.width,
+          height: uploadedVideo.height
+        }], 'video');
       }
     });
   }
@@ -194,15 +390,15 @@ export function createGuideFlow({ refreshBootstrap, openEditor, navigateTo }) {
     });
   }
 
-  async function startServerAiPipeline(sampleMode, label) {
-    const gRes = await api('/v1/guides', { method: 'POST', body: { method: 'screens', title: 'Drafting…' } });
+  async function startServerAiPipeline(sampleMode, label, customAssets = null, mode = 'screenshots') {
+    const gRes = await api('/v1/guides', { method: 'POST', body: { method: mode === 'video' ? 'video' : 'screens', title: 'Drafting…' } });
     const guideId = gRes.guide.id;
     const simFail = STATE.simulateAiFail;
     STATE.simulateAiFail = false;
 
     const jobRes = await api(`/v1/guides/${guideId}/ai/draft`, {
       method: 'POST',
-      body: { sampleMode, simulateFail: simFail, assets: creationFiles }
+      body: { sampleMode, simulateFail: simFail, mode, assets: customAssets || creationFiles }
     });
     activeJobId = jobRes.jobId;
 

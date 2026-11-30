@@ -43,6 +43,25 @@ export async function api(path, { method = 'GET', body = null, headers = {}, que
   return data;
 }
 
+export async function uploadMediaFile(file, { width = 1920, height = 1080, simulateFail = false } = {}) {
+  const qs = new URLSearchParams({
+    filename: file.name || 'upload.bin',
+    mimeType: file.type || 'application/octet-stream',
+    width: String(width),
+    height: String(height),
+    ...(simulateFail ? { simulateFail: '1' } : {})
+  });
+  const res = await fetch(`/v1/uploads?${qs.toString()}`, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    credentials: 'same-origin',
+    body: file
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data;
+}
+
 export async function flushOfflineQueue() {
   const q = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
   if (!q.length) return 0;

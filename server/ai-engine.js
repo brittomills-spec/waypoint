@@ -81,6 +81,10 @@ export function startAiDraftJob(db, { orgId, guideId, assets, mode = 'screenshot
       if (lowResAsset && steps[3]) steps[3].lowRes = true;
       excludedDuplicates = Math.max(0, assets.filter(a => a.dupOf && !a.includeAnyway).length);
     } else {
+      if (mode === 'video') {
+        title = assets[0]?.guideTitle || `Video Walkthrough — ${(assets[0]?.filename || 'Recording').replace(/\.[^.]+$/, '')}`;
+        tags = ['Video', 'Walkthrough'];
+      }
       const seenChecksums = new Set();
       const kept = [];
       for (const a of assets) {
@@ -91,23 +95,33 @@ export function startAiDraftJob(db, { orgId, guideId, assets, mode = 'screenshot
         if (a.checksum) seenChecksums.add(a.checksum);
         kept.push(a);
       }
-      steps = kept.map((a, i) => ({
-        id: 'st-' + crypto.randomUUID().slice(0, 6),
-        sectionId: 'sec-1',
-        title: `Complete action in ${(a.filename || `Screen ${i + 1}`).replace(/\.[^.]+$/, '')}`,
-        instruction: 'Review the highlighted interaction target and proceed to the next screen.',
-        screenKey: a.screen_key || null,
-        mediaUrl: a.storage_key ? `/uploads/${a.storage_key}` : null,
-        altText: '',
-        aiState: 'suggested',
-        lowRes: Boolean(a.low_res),
-        piiFlags: scanBufferForPii(a.filename || ''),
-        annotations: [
-          { id: 'an-' + crypto.randomUUID().slice(0, 6), type: 'hotspot', x: 34, y: 34, w: 22, h: 10, label: 'Click target', behavior: 'next' }
-        ],
-        blocks: [],
-        nextRule: i === kept.length - 1 ? 'end' : 'next'
-      }));
+      steps = kept.map((a, i) => {
+        const isVideoAsset = a.mimeType?.startsWith('video/') || /\.(mp4|webm|mov)(\?.*)?$/i.test(a.mediaUrl || a.storage_key || '');
+        const resolvedUrl = a.mediaUrl || (a.storage_key ? `/uploads/${a.storage_key}` : null);
+        const stepBlocks = [];
+        if (i === 0 && a.sourceVideoUrl && !isVideoAsset) {
+          stepBlocks.push({ id: 'bl-' + crypto.randomUUID().slice(0, 6), type: 'video', text: `Full walkthrough video (${a.sourceVideoName || 'recording'})`, mediaUrl: a.sourceVideoUrl });
+        }
+        return {
+          id: 'st-' + crypto.randomUUID().slice(0, 6),
+          sectionId: 'sec-1',
+          title: a.stepTitle || (isVideoAsset ? `Watch walkthrough: ${(a.filename || 'Video clip').replace(/\.[^.]+$/, '')}` : `Complete action in ${(a.filename || `Screen ${i + 1}`).replace(/\.[^.]+$/, '')}`),
+          instruction: isVideoAsset
+            ? 'Watch the video clip above and use "Capture frame as new step" in the editor to break out key moments.'
+            : (a.timestampLabel ? `Captured at ${a.timestampLabel}. Review the highlighted interaction target and proceed.` : 'Review the highlighted interaction target and proceed to the next screen.'),
+          screenKey: a.screen_key || a.screenKey || null,
+          mediaUrl: resolvedUrl,
+          altText: isVideoAsset ? `Video walkthrough: ${a.filename || 'Clip'}` : '',
+          aiState: 'suggested',
+          lowRes: Boolean(a.low_res || a.lowRes),
+          piiFlags: scanBufferForPii(a.filename || ''),
+          annotations: isVideoAsset ? [] : [
+            { id: 'an-' + crypto.randomUUID().slice(0, 6), type: 'hotspot', x: 34, y: 34, w: 22, h: 10, label: 'Click target', behavior: 'next' }
+          ],
+          blocks: stepBlocks,
+          nextRule: i === kept.length - 1 ? 'end' : 'next'
+        };
+      });
     }
 
     const guideRow = db.prepare('SELECT * FROM guides WHERE id = ?').get(guideId);

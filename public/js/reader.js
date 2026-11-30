@@ -1,5 +1,5 @@
-import { icon, esc, renderMockScreen, kantarWordmark, kantarStrandHtml } from './icons.js';
-import { STATE, showToast, openModal, closeModal, getContrastInk } from './state.js';
+import { icon, esc, renderMockScreen, isVideoUrl, kantarWordmark, kantarStrandHtml } from './icons.js';
+import { STATE, showToast, openModal, closeModal, getContrastInk, copyGuideShareUrl } from './state.js';
 import { api } from './api.js';
 
 export function createReaderController({ refreshBootstrap, renderApp }) {
@@ -31,7 +31,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
         api('/v1/events', { method: 'POST', body: { guideId, versionNumber: activeSnapshot.number, sessionId: STATE.readerState.sessionId, eventType: 'view', stepIndex: 0 } }).catch(() => {});
       }
       document.getElementById('reader-root').hidden = false;
-      if (!isPreview) window.location.hash = `#/read/${guideId}`;
+      window.location.hash = isPreview ? `#/preview/${guideId}` : `#/read/${guideId}`;
       renderReader();
     } catch (e) {
       showToast(e.message, 'err');
@@ -58,7 +58,8 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
           <button class="btn btn-sm" id="rd-close-btn" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.25);color:#fff">${icon('arrowLeft', 14)} ${rs.isPreview ? 'Back to editor' : 'Exit reader'}</button>
           <span style="font-size:13px;font-weight:600">${rs.isPreview ? 'Draft Preview' : `Published Guide · v${esc(activeSnapshot?.number || '1.0')}`}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:6px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          ${rs.isPreview ? `<button class="btn btn-sm" id="rd-copy-preview-btn" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff">${icon('share', 13)} Copy preview link</button>` : ''}
           <button class="btn btn-sm" data-rd-dev="desktop" aria-pressed="${rs.device === 'desktop'}" style="${rs.device === 'desktop' ? 'background:var(--k-blue);border-color:var(--k-blue);color:#FFFFFF' : 'background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff'}">${icon('monitor', 13)} Desktop</button>
           <button class="btn btn-sm" data-rd-dev="tablet" aria-pressed="${rs.device === 'tablet'}" style="${rs.device === 'tablet' ? 'background:var(--k-blue);border-color:var(--k-blue);color:#FFFFFF' : 'background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff'}">${icon('tablet', 13)} Tablet (768)</button>
           <button class="btn btn-sm" data-rd-dev="mobile" aria-pressed="${rs.device === 'mobile'}" style="${rs.device === 'mobile' ? 'background:var(--k-blue);border-color:var(--k-blue);color:#FFFFFF' : 'background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff'}">${icon('phone', 13)} Mobile (375)</button>
@@ -175,9 +176,9 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
           <div style="display:flex;justify-content:space-between"><span style="font-size:12px;font-weight:700;color:var(--brand-link)">STEP ${rs.stepIndex + 1} OF ${steps.length}</span><span class="meta">${pct}%</span></div>
           <div style="height:5px;background:var(--bg);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--g-primary)"></div></div>
           <h1 id="rd-step-heading" tabindex="-1" style="font-size:22px;line-height:28px;color:var(--g-secondary)">${esc(st.title)}</h1>
-          <div class="canvas-frame" id="rd-canvas" role="region" aria-label="Step screenshot: ${esc(st.altText || st.title)}" style="border-radius:var(--g-radius)">
-            <div class="canvas-media-layer" style="${zoomTx}">${renderMockScreen(st.screenKey, st.mediaUrl)}</div>
-            <div class="canvas-ann-layer" style="cursor:default">
+          <div class="canvas-frame" id="rd-canvas" role="region" aria-label="Step media: ${esc(st.altText || st.title)}" style="border-radius:var(--g-radius)">
+            <div class="canvas-media-layer" style="${zoomTx}">${renderMockScreen(st.screenKey, st.mediaUrl, true)}</div>
+            <div class="canvas-ann-layer ${isVideoUrl(st.mediaUrl) ? 'has-video tool-select' : ''}" style="cursor:default">
               ${(st.annotations || []).map(a => {
                 if (a.type === 'blur') return `<div class="ann-item ann-blur burned" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%"></div>`;
                 if (a.type === 'hotspot') return `<button class="reader-hotspot-btn" data-rd-hotspot="${a.id}" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%" aria-label="${esc(a.label || st.title)} — next step"><span class="ann-hotspot-beacon"></span></button>`;
@@ -242,7 +243,8 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
     document.querySelectorAll('[data-rd-dev]').forEach(b => b.onclick = () => { rs.device = b.dataset.rdDev; renderReader(); });
     document.querySelectorAll('[data-jump-step]').forEach(b => b.onclick = () => { rs.stepIndex = Number(b.dataset.jumpStep); rs.visited[rs.stepIndex] = true; rs.tocOpen = false; trackStep(rs.stepIndex); renderReader(); });
     document.getElementById('rd-toc-btn')?.addEventListener('click', () => { rs.tocOpen = !rs.tocOpen; renderReader(); });
-    document.getElementById('rd-copy-link')?.addEventListener('click', () => showToast('Deep link copied', 'ok'));
+    document.getElementById('rd-copy-link')?.addEventListener('click', () => copyGuideShareUrl(rs.guideId, rs.isPreview));
+    document.getElementById('rd-copy-preview-btn')?.addEventListener('click', () => copyGuideShareUrl(rs.guideId, true));
     document.getElementById('rd-pdf-btn')?.addEventListener('click', () => openPdfModal(rs.guideId));
     document.getElementById('rd-done-pdf')?.addEventListener('click', () => openPdfModal(rs.guideId));
 
@@ -271,7 +273,10 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
     document.getElementById('rd-mob-prev')?.addEventListener('click', goPrev);
     document.getElementById('rd-mob-next')?.addEventListener('click', goNext);
     document.querySelectorAll('[data-rd-hotspot]').forEach(b => b.onclick = e => { e.stopPropagation(); goNext(); });
-    document.getElementById('rd-canvas')?.addEventListener('click', () => { rs.outsideHint = true; renderReader(); });
+    document.getElementById('rd-canvas')?.addEventListener('click', e => {
+      if (e.target.tagName === 'VIDEO' || isVideoUrl(steps[rs.stepIndex]?.mediaUrl)) return;
+      rs.outsideHint = true; renderReader();
+    });
     document.getElementById('rd-zoom-toggle')?.addEventListener('click', () => { rs.zoomExpanded = !rs.zoomExpanded; renderReader(); });
 
     document.getElementById('rd-fb-yes')?.addEventListener('click', async () => {
@@ -292,6 +297,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
     if (b.type === 'checklist') return `<div style="display:flex;flex-direction:column;gap:4px">${(b.items || []).map(it => `<label style="display:flex;gap:8px;font-size:13px"><input type="checkbox" /> ${esc(it.text)}</label>`).join('')}</div>`;
     if (b.type === 'table') return `<table class="data-table" style="border:1px solid var(--border)">${(b.rows || []).map((r, ri) => `<tr>${r.map(c => ri === 0 ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
     if (b.type === 'code') return `<pre class="mono" style="padding:10px;background:#18202D;color:#fff;border-radius:6px">${esc(b.text)}</pre>`;
+    if (b.type === 'video' && b.mediaUrl) return `<div style="border:1px solid var(--border);background:var(--surface-2);padding:10px;display:flex;flex-direction:column;gap:6px"><video controls playsinline preload="metadata" src="${esc(b.mediaUrl)}" style="width:100%;max-height:360px;background:#111827;border-radius:4px;display:block"></video>${b.text ? `<div class="meta">${esc(b.text)}</div>` : ''}</div>`;
     return `<p style="margin:0;font-size:14px">${esc(b.text)}</p>`;
   }
 
@@ -315,6 +321,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
     if (b.type === 'checklist') return `<div class="pdf-block">${(b.items || []).slice(0, 4).map(it => `<div>${it.done ? '☑' : '☐'} ${esc(it.text)}</div>`).join('')}</div>`;
     if (b.type === 'table') return `<table class="data-table" style="font-size:10.5px;border:1px solid #DCDCDC">${(b.rows || []).slice(0, 4).map((r, ri) => `<tr>${r.map(c => ri === 0 ? `<th style="padding:3px 6px">${esc(c)}</th>` : `<td style="padding:3px 6px">${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
     if (b.type === 'code') return `<pre class="mono" style="margin:0;padding:6px 8px;background:#1E1E1E;color:#fff;font-size:10px;overflow:hidden;white-space:pre-wrap">${esc(b.text)}</pre>`;
+    if (b.type === 'video') return `<div class="pdf-block is-note"><strong>VIDEO CLIP:</strong> ${esc(b.text || 'Walkthrough clip')} — watch interactively in the live web guide.</div>`;
     const cls = b.type === 'tip' ? 'is-tip' : b.type === 'warning' ? 'is-warning' : (b.type === 'note' || b.type === 'callout') ? 'is-note' : '';
     const label = ['tip', 'warning', 'note', 'callout'].includes(b.type) ? `<strong style="text-transform:uppercase;font-size:9.5px;letter-spacing:0.04em">${esc(b.type)}:</strong> ` : '';
     return `<div class="pdf-block ${cls}">${label}${esc(b.text)}</div>`;

@@ -9,7 +9,7 @@ import { createApp } from '../server/index.js';
 let server, db, tmpDir;
 let sessionCookie = '';
 
-function dispatch(urlPath, { method = 'GET', body = null, headers = {} } = {}) {
+function dispatch(urlPath, { method = 'GET', body = null, rawBody = null, headers = {} } = {}) {
   return new Promise((resolve) => {
     const req = new EventEmitter();
     req.url = urlPath;
@@ -17,7 +17,7 @@ function dispatch(urlPath, { method = 'GET', body = null, headers = {} } = {}) {
     req.headers = {
       host: '127.0.0.1:4173',
       ...(sessionCookie ? { cookie: sessionCookie } : {}),
-      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(body && !rawBody ? { 'content-type': 'application/json' } : {}),
       ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]))
     };
 
@@ -47,7 +47,8 @@ function dispatch(urlPath, { method = 'GET', body = null, headers = {} } = {}) {
 
     server.emit('request', req, res);
     process.nextTick(() => {
-      if (body !== null) req.emit('data', Buffer.from(JSON.stringify(body)));
+      if (rawBody !== null) req.emit('data', rawBody);
+      else if (body !== null) req.emit('data', Buffer.from(JSON.stringify(body)));
       req.emit('end');
     });
   });
@@ -109,12 +110,32 @@ describe('Waypoint Full-Stack API & SQLite Integration', () => {
     const fileRes = await dispatch(good.data.asset.url);
     assert.equal(fileRes.status, 200);
     assert.equal(fileRes.headers['content-type'], 'image/png');
+
+    const vidBuf = Buffer.from('00000018667479706d70343200000000', 'hex');
+    const vidUp = await dispatch('/v1/uploads?filename=demo.mp4&mimeType=video/mp4&width=1280&height=720', {
+      method: 'POST',
+      headers: { 'content-type': 'video/mp4' },
+      rawBody: vidBuf
+    });
+    assert.equal(vidUp.status, 201);
+    assert.ok(vidUp.data.asset.url.endsWith('.mp4'));
+    assert.equal(vidUp.data.asset.lowRes, false);
+
+    const rangeRes = await dispatch(vidUp.data.asset.url, { headers: { range: 'bytes=0-7' } });
+    assert.equal(rangeRes.status, 206);
+    assert.equal(rangeRes.headers['content-type'], 'video/mp4');
+    assert.equal(rangeRes.headers['accept-ranges'], 'bytes');
+    assert.equal(rangeRes.raw.length, 8);
   });
 
   it('runs async AI draft job, enforces separation of duties, publish readiness gates, and password-protected reader', async () => {
     const createRes = await dispatch('/v1/guides', { method: 'POST', body: { method: 'screens' } });
     assert.equal(createRes.status, 201);
     const gid = createRes.data.guide.id;
+
+    const draftPrev = await dispatch(`/v1/reader/${gid}?preview=1`);
+    assert.equal(draftPrev.status, 200);
+    assert.equal(draftPrev.data.isPreview, true);
 
     const jobStart = await dispatch(`/v1/guides/${gid}/ai/draft`, {
       method: 'POST',

@@ -18,7 +18,10 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
-  '.gif': 'image/gif'
+  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime'
 };
 
 const DEFAULT_DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT_DIR, 'data');
@@ -55,7 +58,35 @@ export function createApp({
       const filePath = path.join(uploadsDir, key);
       if (fs.existsSync(filePath)) {
         const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        const mime = MIME_TYPES[ext] || 'application/octet-stream';
+        const stat = fs.statSync(filePath);
+        const total = stat.size;
+        const range = req.headers.range;
+        if (range) {
+          const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+          if (m) {
+            const start = m[1] ? Number(m[1]) : 0;
+            const end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+            if (start >= total || start > end) {
+              res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+              res.end();
+              return;
+            }
+            res.writeHead(206, {
+              'Content-Range': `bytes ${start}-${end}/${total}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': end - start + 1,
+              'Content-Type': mime
+            });
+            fs.createReadStream(filePath, { start, end }).pipe(res);
+            return;
+          }
+        }
+        res.writeHead(200, {
+          'Content-Type': mime,
+          'Content-Length': total,
+          'Accept-Ranges': 'bytes'
+        });
         fs.createReadStream(filePath).pipe(res);
         return;
       }

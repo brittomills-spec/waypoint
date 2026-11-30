@@ -160,3 +160,32 @@ export function closeModal() {
     try { lastFocusedEl.focus(); } catch (_) {}
   }
 }
+
+export function buildGuideShareUrl(guideId, isPreview = false) {
+  const hash = isPreview ? `#/preview/${guideId}` : `#/read/${guideId}`;
+  return `${window.location.origin}${window.location.pathname}${hash}`;
+}
+
+export async function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  ta.remove();
+  return ok;
+}
+
+export async function copyGuideShareUrl(guideId, isPreview = false) {
+  const url = buildGuideShareUrl(guideId, isPreview);
+  await copyTextToClipboard(url);
+  showToast(`${isPreview ? 'Live preview link' : 'Published link'} copied: ${url}`, 'ok');
+  return url;
+}

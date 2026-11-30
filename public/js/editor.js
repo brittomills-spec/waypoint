@@ -1,6 +1,6 @@
-import { icon, esc, renderMockScreen } from './icons.js';
-import { STATE, getActiveGuide, statusBadgeHtml, showToast, openModal, closeModal } from './state.js';
-import { api, flushOfflineQueue } from './api.js';
+import { icon, esc, renderMockScreen, isVideoUrl } from './icons.js';
+import { STATE, getActiveGuide, statusBadgeHtml, showToast, openModal, closeModal, copyGuideShareUrl } from './state.js';
+import { api, flushOfflineQueue, uploadMediaFile } from './api.js';
 
 const BLOCK_CATALOG = [
   { type: 'text', label: 'Text paragraph', cmd: '/text', defaultText: 'Additional explanation for this step.' },
@@ -237,6 +237,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
           <button class="btn btn-icon btn-sm" id="ed-redo-btn" ${STATE.redoStack.length && canEditGuide ? '' : 'disabled'} title="Redo" aria-label="Redo">${icon('redo', 15)}</button>
           <button class="btn btn-sm" id="ed-history-btn">${icon('history', 14)} History</button>
           <button class="btn btn-sm" id="ed-preview-btn">${icon('eye', 14)} Preview</button>
+          <button class="btn btn-sm" id="ed-copy-preview-btn" title="Copy shareable draft preview URL">${icon('share', 14)} Share link</button>
           <button class="btn btn-sm" id="ed-pdf-btn">${icon('download', 14)} PDF</button>
           <button class="btn btn-sm editor-inspector-toggle" id="ed-insp-toggle">${icon('sliders', 14)} Inspector</button>
           ${primaryBtnHtml}
@@ -375,18 +376,25 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
       return `<div class="ann-item ${cls} ${sel ? 'selected' : ''}" data-ann-id="${a.id}" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%;${col}">${a.type === 'hotspot' ? `<span class="ann-hotspot-beacon" style="${a.colorOverride ? 'background:' + a.colorOverride : ''}"></span>` : ''}${sel && canEditGuide ? `<div class="ann-resize-handle" data-resize-ann="${a.id}"></div>` : ''}</div>`;
     }).join('');
 
+    const stepIsVideo = isVideoUrl(step.mediaUrl);
     return `
       <div class="canvas-frame" id="ed-canvas-frame">
-        <div class="canvas-media-layer" style="${cropStyle}">${renderMockScreen(step.screenKey, step.mediaUrl)}</div>
+        <div class="canvas-media-layer" style="${cropStyle}">${renderMockScreen(step.screenKey, step.mediaUrl, true)}</div>
         <svg class="ann-svg-arrows" viewBox="0 0 100 100" preserveAspectRatio="none">
           <defs><marker id="ed-arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--g-ann)" /></marker></defs>
           ${arrows.map(a => `<line x1="${a.x}" y1="${a.y}" x2="${a.x2}" y2="${a.y2}" stroke="${a.colorOverride || 'var(--g-ann)'}" stroke-width="0.65" marker-end="url(#ed-arrowhead)" style="pointer-events:stroke;cursor:pointer" data-ann-id="${a.id}" />`).join('')}
         </svg>
-        <div class="canvas-ann-layer ${STATE.activeTool === 'select' ? 'tool-select' : ''}" id="ed-ann-layer">
+        <div class="canvas-ann-layer ${STATE.activeTool === 'select' ? 'tool-select' : ''} ${stepIsVideo ? 'has-video' : ''}" id="ed-ann-layer">
           ${annHtml}
           <div id="ed-draw-preview" hidden style="position:absolute;border:2px dashed var(--brand);background:rgba(31,95,191,0.12);pointer-events:none"></div>
         </div>
       </div>
+      ${stepIsVideo && canEditGuide ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 10px;background:var(--surface);border:1px solid var(--border)">
+          <span class="meta">Pause the video at any moment and turn that frame into an annotated screenshot step.</span>
+          <button type="button" class="btn btn-sm btn-primary" id="ed-capture-frame-btn">${icon('plus', 13)} Capture current frame as step</button>
+        </div>
+      ` : ''}
     `;
   }
 
@@ -396,6 +404,14 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
     else if (b.type === 'checklist') body = `<div style="display:flex;flex-direction:column;gap:4px">${(b.items || []).map((it, ii) => `<div style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" data-chk-block="${bi}" data-chk-item="${ii}" ${it.done ? 'checked' : ''} aria-label="Toggle checklist item ${ii + 1}" /><input class="input" data-chk-text="${bi}" data-chk-item="${ii}" value="${esc(it.text)}" ${canEditGuide ? '' : 'readonly'} aria-label="Checklist item ${ii + 1} text" style="padding:3px 7px" /></div>`).join('')}</div>`;
     else if (b.type === 'table') body = `<table class="data-table" style="border:1px solid var(--border)">${(b.rows || []).map((r, ri) => `<tr>${r.map(c => ri === 0 ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
     else if (b.type === 'code') body = `<pre class="mono" style="margin:0;padding:10px;background:#18202D;color:#F5F6F8;border-radius:6px">${esc(b.text)}</pre>`;
+    else if (b.type === 'video') body = `
+      <div style="border:1px solid var(--border);background:var(--surface-2);padding:10px;display:flex;flex-direction:column;gap:8px">
+        ${b.mediaUrl ? `<video controls playsinline preload="metadata" src="${esc(b.mediaUrl)}" style="width:100%;max-height:240px;background:#111827;border-radius:4px;display:block"></video>` : ''}
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="input" data-block-text="${bi}" value="${esc(b.text)}" ${canEditGuide ? '' : 'readonly'} aria-label="Video block caption" placeholder="Video clip title or caption…" />
+          ${canEditGuide ? `<label class="btn btn-sm" style="cursor:pointer;flex-shrink:0">${icon('upload', 13)} ${b.mediaUrl ? 'Replace clip' : 'Upload clip'}<input type="file" data-blk-video="${bi}" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" style="display:none" /></label>` : ''}
+        </div>
+      </div>`;
     else if (b.type === 'button') body = `<button type="button" class="btn btn-primary btn-sm">${esc(b.text)}</button>`;
     else if (['tip', 'warning', 'note', 'callout'].includes(b.type)) {
       const cls = b.type === 'tip' ? 'callout-tip' : b.type === 'warning' ? 'callout-warning' : b.type === 'note' ? 'callout-note' : '';
@@ -530,6 +546,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
     document.getElementById('ed-undo-btn').onclick = performUndo;
     document.getElementById('ed-redo-btn').onclick = performRedo;
     document.getElementById('ed-preview-btn').onclick = () => openReader(g.id, true);
+    document.getElementById('ed-copy-preview-btn').onclick = () => copyGuideShareUrl(g.id, !(g.liveSnapshot || g.status === 'Published'));
     document.getElementById('ed-pdf-btn').onclick = () => openPdfModal(g.id);
     document.getElementById('ed-history-btn').onclick = () => openVersionModal(g);
     document.getElementById('ed-insp-toggle')?.addEventListener('click', () => { STATE.inspectorOpen = !STATE.inspectorOpen; renderEditor(); });
@@ -656,6 +673,73 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
     document.getElementById('lowres-keep')?.addEventListener('click', () => { step.lowRes = false; persistGuide(g); renderEditor(); });
 
     bindCanvasEvents(g, step, canEditGuide);
+
+    document.getElementById('ed-capture-frame-btn')?.addEventListener('click', async () => {
+      const video = document.querySelector('#ed-canvas-frame video');
+      if (!video) return;
+      video.pause();
+      try {
+        const w = Math.min(1280, video.videoWidth || 1280);
+        const h = Math.max(240, Math.round(w * ((video.videoHeight || 720) / (video.videoWidth || 1280))));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/png');
+        const ts = video.currentTime || 0;
+        const tsLbl = `${Math.floor(ts / 60)}:${String(Math.round(ts % 60)).padStart(2, '0')}`;
+        const up = await api('/v1/uploads', {
+          method: 'POST',
+          body: { filename: `frame-${tsLbl.replace(':', '-')}.png`, mimeType: 'image/png', dataUrl, width: w, height: h }
+        });
+        pushUndo(g, 'Capture video frame');
+        const newStep = {
+          id: 'st-' + Date.now(),
+          sectionId: step.sectionId,
+          title: `Step at ${tsLbl}`,
+          instruction: `Captured from video at ${tsLbl}. Describe the action shown here.`,
+          screenKey: null,
+          mediaUrl: up.asset.url,
+          altText: `Captured video frame at ${tsLbl}`,
+          aiState: 'accepted',
+          lowRes: false,
+          piiFlags: [],
+          annotations: [{ id: 'an-' + Date.now(), type: 'hotspot', x: 34, y: 34, w: 22, h: 10, label: 'Click target', behavior: 'next' }],
+          blocks: [],
+          nextRule: 'next'
+        };
+        g.steps.splice(STATE.activeStepIndex + 1, 0, newStep);
+        STATE.activeStepIndex += 1;
+        STATE.selectedAnnId = null;
+        persistGuide(g);
+        renderEditor();
+        showToast(`Captured frame at ${tsLbl} as new step`, 'ok');
+      } catch (err) {
+        showToast('Could not capture frame from this video codec.', 'err');
+      }
+    });
+
+    document.querySelectorAll('[data-blk-video]').forEach(inp => inp.onchange = async () => {
+      if (!canEditGuide) return;
+      const file = inp.files?.[0];
+      if (!file) return;
+      if (file.size > 60 * 1024 * 1024) { showToast('Video exceeds 60 MB limit.', 'err'); return; }
+      const bi = Number(inp.dataset.blkVideo);
+      try {
+        showToast(`Uploading ${file.name}…`, 'info');
+        const up = await uploadMediaFile(file);
+        pushUndo(g, 'Attach video clip');
+        step.blocks[bi].mediaUrl = up.asset.url;
+        if (!step.blocks[bi].text || step.blocks[bi].text.startsWith('Walkthrough clip')) {
+          step.blocks[bi].text = file.name;
+        }
+        persistGuide(g);
+        renderEditor();
+        showToast('Video clip attached', 'ok');
+      } catch (err) {
+        showToast(err.message || 'Video upload failed', 'err');
+      }
+    });
 
     document.querySelectorAll('[data-block-text]').forEach(inp => inp.oninput = () => { if (!canEditGuide) return; step.blocks[Number(inp.dataset.blockText)].text = inp.value; persistGuide(g); });
     document.querySelectorAll('[data-chk-block]').forEach(cb => cb.onchange = () => {

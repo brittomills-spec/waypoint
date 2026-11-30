@@ -254,10 +254,15 @@ async function boot() {
 
   await refreshBootstrap();
 
-  // Support deep links (#/edit/:id or #/read/:id)
-  const h = window.location.hash;
-  if (h.startsWith('#/edit/')) editorCtrl.openEditor(h.slice(7));
-  else if (h.startsWith('#/read/')) readerCtrl.openReader(h.slice(7), false);
+  // Support deep links (#/edit/:id, #/read/:id, #/preview/:id)
+  const applyHashRoute = () => {
+    const h = window.location.hash;
+    if (h.startsWith('#/edit/')) editorCtrl.openEditor(h.slice(7));
+    else if (h.startsWith('#/read/')) readerCtrl.openReader(h.slice(7), false);
+    else if (h.startsWith('#/preview/')) readerCtrl.openReader(h.slice(10), true);
+  };
+  applyHashRoute();
+  window.addEventListener('hashchange', applyHashRoute);
 }
 
 boot();

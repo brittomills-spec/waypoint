@@ -1,5 +1,5 @@
 import { icon, esc, renderMockScreen, kantarWordmark, kantarStrandHtml } from './icons.js';
-import { STATE, statusBadgeHtml, showToast, openModal, closeModal } from './state.js';
+import { STATE, statusBadgeHtml, showToast, openModal, closeModal, copyGuideShareUrl } from './state.js';
 import { api } from './api.js';
 
 let bulkMenuDocListenersBound = false;
@@ -554,8 +554,10 @@ function openGuideActionsModal(guideId, { refreshBootstrap, openPdfModal }) {
   const g = STATE.guides.find(x => x.id === guideId);
   if (!g) return;
   const caps = STATE.capabilities;
+  const hasPublished = Boolean(g.liveSnapshot || g.status === 'Published');
   openModal(`Guide actions — ${g.title}`, `
     <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn" style="justify-content:flex-start" id="ga-copy-link">${icon('share', 15)} ${hasPublished ? 'Copy live published link' : 'Copy live draft preview link'}</button>
       <button class="btn" style="justify-content:flex-start" id="ga-dup">${icon('copy', 15)} Duplicate guide</button>
       <button class="btn" style="justify-content:flex-start" id="ga-pdf">${icon('download', 15)} Export interactive PDF</button>
       ${caps.transfer ? `
@@ -572,6 +574,7 @@ function openGuideActionsModal(guideId, { refreshBootstrap, openPdfModal }) {
     </div>
   `, `<button class="btn" id="ga-close">Close</button>`, 'modal-sm');
   document.getElementById('ga-close').onclick = closeModal;
+  document.getElementById('ga-copy-link').onclick = () => copyGuideShareUrl(g.id, !hasPublished);
   document.getElementById('ga-dup').onclick = async () => {
     await api(`/v1/guides/${g.id}/duplicate`, { method: 'POST' });
     closeModal(); await refreshBootstrap();

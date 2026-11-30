@@ -51,7 +51,8 @@ const SVG_ICONS = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   moreHorizontal: '<circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/><circle cx="5" cy="12" r="1.25"/>',
   tag: '<path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/>',
-  archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'
+  archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>'
 };
 
 export function icon(name, size = 16, cls = '', fill = 'none') {
@@ -73,8 +74,18 @@ export function kantarStrandHtml(height = 5) {
   return `<div class="kantar-strand" style="height:${height}px" aria-hidden="true"><div class="kantar-strand-a"></div><div class="kantar-strand-b"></div><div class="kantar-strand-c"></div></div>`;
 }
 
-export function renderMockScreen(screenKey, mediaUrl) {
+export function isVideoUrl(url) {
+  const s = String(url || '');
+  return /\.(mp4|webm|mov)(\?.*|#.*)?$/i.test(s) || s.startsWith('data:video/');
+}
+
+export function renderMockScreen(screenKey, mediaUrl, interactive = false) {
   if (mediaUrl) {
+    if (isVideoUrl(mediaUrl)) {
+      return interactive
+        ? `<video src="${esc(mediaUrl)}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:contain;background:#111827;display:block"></video>`
+        : `<video src="${esc(mediaUrl)}#t=0.3" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;background:#111827;display:block"></video>`;
+    }
     return `<img src="${esc(mediaUrl)}" alt="" />`;
   }
   const hdrPII = `<text x="720" y="25" font-size="11" fill="#D0D7E2" text-anchor="end">arjun.mehta@meridian-corp.example · ID: EMP-4091</text>`;

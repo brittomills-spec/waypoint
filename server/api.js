@@ -21,7 +21,25 @@ function problem(res, status, code, title, detail, extra = {}) {
   });
 }
 
-async function readJsonBody(req, maxBytes = 15 * 1024 * 1024) {
+async function readRawBody(req, maxBytes = 60 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('PAYLOAD_TOO_LARGE'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function readJsonBody(req, maxBytes = 25 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -486,42 +504,67 @@ export function createApiHandler(db, uploadsDir) {
       if (method === 'POST' && pathname === '/v1/uploads') {
         const caps = getCapabilities(user);
         if (!caps.edit) return problem(res, 403, 'FORBIDDEN', 'Permission denied', 'Cannot upload assets.');
-        const body = await readJsonBody(req);
-        const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-        if (!allowed.includes(body.mimeType)) {
-          return problem(res, 422, 'UNSUPPORTED_FILE', 'Unsupported file format', `File "${body.filename}" is unsupported. Accepted formats: PNG, JPG, WebP, GIF.`);
+        const contentType = String(req.headers['content-type'] || '').toLowerCase();
+        const isJson = contentType.includes('application/json') || !urlObj.searchParams.has('filename');
+        let body = {};
+        let buf = Buffer.alloc(0);
+
+        if (isJson) {
+          body = await readJsonBody(req);
+          if (body.dataUrl && body.dataUrl.includes(',')) {
+            buf = Buffer.from(body.dataUrl.split(',')[1], 'base64');
+          } else {
+            buf = Buffer.from(body.filename || 'sample', 'utf8');
+          }
+        } else {
+          buf = await readRawBody(req);
+          body = {
+            filename: urlObj.searchParams.get('filename') || 'upload.bin',
+            mimeType: urlObj.searchParams.get('mimeType') || contentType.split(';')[0] || 'application/octet-stream',
+            width: Number(urlObj.searchParams.get('width')) || 1920,
+            height: Number(urlObj.searchParams.get('height')) || 1080,
+            simulateFail: urlObj.searchParams.get('simulateFail') === '1'
+          };
+        }
+
+        const extMap = {
+          'image/png': 'png',
+          'image/jpeg': 'jpg',
+          'image/webp': 'webp',
+          'image/gif': 'gif',
+          'video/mp4': 'mp4',
+          'video/webm': 'webm',
+          'video/quicktime': 'mov'
+        };
+        const ext = extMap[body.mimeType];
+        if (!ext) {
+          return problem(res, 422, 'UNSUPPORTED_FILE', 'Unsupported file format', `File "${body.filename}" is unsupported. Accepted formats: PNG, JPG, WebP, GIF, MP4, WebM, MOV.`);
         }
         if (body.simulateFail) {
           return problem(res, 503, 'UPLOAD_INTERRUPTED', 'Upload failed', 'Connection interrupted while streaming file chunk. Please retry.');
         }
 
-        let buf = Buffer.alloc(0);
-        if (body.dataUrl && body.dataUrl.includes(',')) {
-          const b64 = body.dataUrl.split(',')[1];
-          buf = Buffer.from(b64, 'base64');
-        } else {
-          buf = Buffer.from(body.filename || 'sample', 'utf8');
-        }
+        const hasFileBytes = isJson ? Boolean(body.dataUrl) : buf.length > 0;
         const checksum = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
-        const ext = body.mimeType.split('/')[1].replace('jpeg', 'jpg');
         const assetId = 'ast-' + crypto.randomUUID().slice(0, 8);
         const storageKey = `${assetId}.${ext}`;
-        if (buf.length > 0 && body.dataUrl) {
+        if (buf.length > 0 && hasFileBytes) {
           fs.writeFileSync(path.join(uploadsDir, storageKey), buf);
         }
         const width = Number(body.width) || 1920;
         const height = Number(body.height) || 1080;
-        const lowRes = width < 1000 ? 1 : 0;
+        const isVideo = body.mimeType.startsWith('video/');
+        const lowRes = isVideo ? (width < 640 ? 1 : 0) : (width < 1000 ? 1 : 0);
 
         db.prepare(`
           INSERT INTO media_assets (id, org_id, filename, mime_type, storage_key, checksum, width, height, size_bytes, scan_status, low_res, screen_key, uploaded_by, created_at)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        `).run(assetId, user.org_id, body.filename || storageKey, body.mimeType, body.dataUrl ? storageKey : null, checksum, width, height, buf.length, 'clean', lowRes, body.screenKey || null, user.id, nowIso());
+        `).run(assetId, user.org_id, body.filename || storageKey, body.mimeType, hasFileBytes ? storageKey : null, checksum, width, height, buf.length, 'clean', lowRes, body.screenKey || null, user.id, nowIso());
 
         return json(res, 201, {
           asset: {
             id: assetId, filename: body.filename, mimeType: body.mimeType,
-            url: body.dataUrl ? `/uploads/${storageKey}` : null,
+            url: hasFileBytes ? `/uploads/${storageKey}` : null,
             checksum, width, height, sizeBytes: buf.length, scanStatus: 'clean', lowRes: Boolean(lowRes)
           }
         });
@@ -968,7 +1011,7 @@ export function createApiHandler(db, uploadsDir) {
       return problem(res, 404, 'NOT_FOUND', 'Endpoint not found', `No handler for ${method} ${pathname}`);
     } catch (err) {
       if (err.message === 'INVALID_JSON') return problem(res, 400, 'INVALID_JSON', 'Malformed JSON', 'Request body must be valid JSON.');
-      if (err.message === 'PAYLOAD_TOO_LARGE') return problem(res, 413, 'PAYLOAD_TOO_LARGE', 'Payload too large', 'Upload exceeds 15 MB limit.');
+      if (err.message === 'PAYLOAD_TOO_LARGE') return problem(res, 413, 'PAYLOAD_TOO_LARGE', 'Payload too large', 'Upload exceeds 60 MB limit.');
       console.error('API Error:', err);
       return problem(res, 500, 'INTERNAL_ERROR', 'Internal server error', err.message);
     }
@@ -990,7 +1033,7 @@ function listAssetsWithUsage(db, orgId, guideRows) {
     return {
       id: a.id,
       name: a.filename,
-      type: 'image',
+      type: a.mime_type?.startsWith('video/') ? 'video' : 'image',
       dims: `${a.width}×${a.height}`,
       size: `${Math.max(1, Math.round(a.size_bytes / 1024))} KB`,
       screenKey: a.screen_key,
