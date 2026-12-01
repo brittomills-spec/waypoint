@@ -74,10 +74,10 @@ export function renderHomeView(main, { refreshBootstrap, openCreateGuideModal, o
             </div>
             <div style="display:flex;flex-direction:column;gap:10px">
               ${pbi?.analytics?.insights?.[0] ? `
-                <div style="padding:12px;border-radius:var(--r-sm);border:1px solid #F3D9A4;background:var(--warn-50);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <div style="padding:12px;border-radius:var(--r-sm);border:1px solid var(--warn-border);background:var(--warn-50);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
                   <div>
                     <div style="font-weight:600;color:var(--warn)">Users frequently leave at Step ${pbi.analytics.insights[0].stepNumber} — "${esc(pbi.title)}"</div>
-                    <div class="meta" style="color:#6E3F00;margin-top:2px">${pbi.analytics.insights[0].dropPercent}% drop-off after Step ${pbi.analytics.insights[0].stepNumber - 1} · Median ${pbi.analytics.insights[0].medianSec}s</div>
+                    <div class="meta" style="color:var(--warn);margin-top:2px">${pbi.analytics.insights[0].dropPercent}% drop-off after Step ${pbi.analytics.insights[0].stepNumber - 1} · Median ${pbi.analytics.insights[0].medianSec}s</div>
                   </div>
                   <button class="btn btn-sm" id="home-fix-pbi">Inspect drop-off</button>
                 </div>
@@ -675,7 +675,7 @@ export function renderAnalyticsView(main, { refreshBootstrap, openEditor, openCr
 
       ${g ? `
         ${dropStep ? `
-          <div class="card card-pad" style="border-color:#F3D9A4;background:var(--warn-50);display:flex;flex-direction:column;gap:10px">
+          <div class="card card-pad" style="border:1px solid var(--warn-border);background:var(--warn-50);display:flex;flex-direction:column;gap:10px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
               <div style="display:flex;align-items:center;gap:8px">
                 <span style="color:var(--warn)">${icon('alert', 18)}</span>
@@ -683,7 +683,7 @@ export function renderAnalyticsView(main, { refreshBootstrap, openEditor, openCr
               </div>
               <span class="badge badge-warn">-${dropStep.dropPercent} percentage points after Step ${dropStep.stepNumber - 1}</span>
             </div>
-            <p style="margin:0;color:#6E3F00;font-size:13px">
+            <p style="margin:0;color:var(--warn);font-size:13px">
               Reach drops from ${dropStep.prevPct}% to ${dropStep.curPct}%. Median time on Step ${dropStep.stepNumber}: <strong>${dropStep.medianSec}s</strong> (guide avg ${dropStep.guideAvgSec}s).
             </p>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -702,9 +702,9 @@ export function renderAnalyticsView(main, { refreshBootstrap, openEditor, openCr
                 const isDrop = dropStep && dropStep.stepIndex === idx;
                 return `
                   <div style="display:grid;grid-template-columns:180px 1fr 56px;align-items:center;gap:10px">
-                    <div style="font-size:12px;font-weight:${isDrop ? '700' : '500'};color:${isDrop ? '#B84B00' : 'var(--text)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Step ${idx + 1}: ${esc(st.title)}</div>
+                    <div style="font-size:12px;font-weight:${isDrop ? '700' : '500'};color:${isDrop ? 'var(--warn)' : 'var(--text)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Step ${idx + 1}: ${esc(st.title)}</div>
                     <div style="height:10px;background:var(--bg);overflow:hidden"><div style="height:100%;width:${pct}%;background:${isDrop ? '#FF852D' : '#2484FF'}"></div></div>
-                    <div style="font-size:12px;font-weight:700;text-align:right;color:${isDrop ? '#B84B00' : 'var(--text)'}">${pct}%</div>
+                    <div style="font-size:12px;font-weight:700;text-align:right;color:${isDrop ? 'var(--warn)' : 'var(--text)'}">${pct}%</div>
                   </div>
                 `;
               }).join('')}
@@ -714,7 +714,7 @@ export function renderAnalyticsView(main, { refreshBootstrap, openEditor, openCr
             <div class="card card-pad">
               <h2 style="margin-bottom:8px">Engagement trend</h2>
               <svg viewBox="0 0 600 150" style="width:100%;height:140px;display:block" role="img" aria-label="Engagement trend chart">
-                <line x1="20" y1="130" x2="580" y2="130" stroke="#CACACA"/>
+                <line x1="20" y1="130" x2="580" y2="130" stroke="var(--border)"/>
                 <polyline fill="none" stroke="#2484FF" stroke-width="2.5" points="${pts}" />
               </svg>
               <div class="meta" style="margin-top:6px">Source: Waypoint Telemetry · Kantar Enterprise Enablement</div>
@@ -834,8 +834,8 @@ export function renderBrandKitView(main, { refreshBootstrap, renderCurrentRoute 
         <div class="eyebrow">KANTAR CORE PALETTE 2026 (ASE SWATCHES)</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           ${kantarCore.map(sw => `
-            <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #CACACA;background:#fff">
-              <span style="width:18px;height:18px;background:${sw.hex};border:1px solid #CACACA;display:inline-block"></span>
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);background:var(--surface-2)">
+              <span style="width:18px;height:18px;background:${sw.hex};border:1px solid var(--border-strong);display:inline-block"></span>
               <span style="font-size:12px;font-weight:600">${esc(sw.name)}</span>
               <span class="meta mono">${sw.hex}</span>
             </div>

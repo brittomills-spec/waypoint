@@ -1,6 +1,7 @@
 import { icon, esc } from './icons.js';
 
 export const STATE = {
+  theme: document.documentElement.getAttribute('data-theme') || 'light',
   route: 'home',
   mobileNavOpen: false,
   role: 'Workspace Admin',
@@ -72,9 +73,48 @@ export function applyBrandTokensToRoot() {
   const r = document.documentElement.style;
   r.setProperty('--g-primary', STATE.brandKit.primary);
   r.setProperty('--g-secondary', STATE.brandKit.secondary);
+  const secDark = getContrastInk(STATE.brandKit.secondary) === '#FFFFFF';
+  r.setProperty('--g-secondary-ink', (STATE.theme === 'dark' && secDark) ? '#F3F4F6' : STATE.brandKit.secondary);
   r.setProperty('--g-ann', STATE.brandKit.annotation);
   r.setProperty('--g-font', STATE.brandKit.font);
   r.setProperty('--g-radius', STATE.brandKit.radius + 'px');
+}
+
+export function renderThemeToggleHtml(id = '', onDarkSurface = false) {
+  const isDark = STATE.theme === 'dark';
+  const label = isDark ? 'Light' : 'Dark';
+  const aria = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  const style = onDarkSurface
+    ? 'background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff'
+    : '';
+  return `<button type="button" class="btn btn-sm theme-toggle-btn" ${id ? `id="${id}"` : ''} data-theme-toggle aria-pressed="${isDark ? 'true' : 'false'}" aria-label="${aria}" title="${aria}" ${style ? `style="${style}"` : ''}>${icon(isDark ? 'sun' : 'moon', 14)} <span>${label}</span></button>`;
+}
+
+export function syncThemeToggles() {
+  const isDark = STATE.theme === 'dark';
+  const label = isDark ? 'Light' : 'Dark';
+  const aria = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    btn.setAttribute('aria-label', aria);
+    btn.setAttribute('title', aria);
+    btn.innerHTML = `${icon(isDark ? 'sun' : 'moon', 14)} <span>${label}</span>`;
+  });
+}
+
+export function setTheme(next) {
+  const theme = next === 'dark' ? 'dark' : 'light';
+  STATE.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.colorScheme = theme;
+  try { localStorage.setItem('waypoint_theme_v1', theme); } catch (_) {}
+  applyBrandTokensToRoot();
+  syncThemeToggles();
+  announce(`Switched to ${theme} mode`);
+}
+
+export function toggleTheme() {
+  setTheme(STATE.theme === 'dark' ? 'light' : 'dark');
 }
 
 export function statusBadgeHtml(status) {

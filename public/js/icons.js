@@ -52,7 +52,9 @@ const SVG_ICONS = {
   moreHorizontal: '<circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/><circle cx="5" cy="12" r="1.25"/>',
   tag: '<path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/>',
   archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
-  video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>'
+  video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
 };
 
 export function icon(name, size = 16, cls = '', fill = 'none') {
@@ -66,7 +68,7 @@ export function esc(str) {
   })[c]);
 }
 
-export function kantarWordmark(color = '#1E1E1E', height = 16) {
+export function kantarWordmark(color = 'currentColor', height = 16) {
   return `<span style="display:inline-flex;align-items:center;font-family:'Kantar Brown','Inter','Arial',sans-serif;font-weight:800;font-size:${height}px;line-height:1;letter-spacing:0.12em;color:${esc(color)};text-transform:uppercase;user-select:none" aria-label="Kantar">KANTAR</span>`;
 }
 

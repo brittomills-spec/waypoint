@@ -1,5 +1,5 @@
 import { icon, esc, renderMockScreen, isVideoUrl, kantarWordmark, kantarStrandHtml } from './icons.js';
-import { STATE, showToast, openModal, closeModal, getContrastInk, copyGuideShareUrl } from './state.js';
+import { STATE, showToast, openModal, closeModal, getContrastInk, copyGuideShareUrl, renderThemeToggleHtml } from './state.js';
 import { api } from './api.js';
 
 export function createReaderController({ refreshBootstrap, renderApp }) {
@@ -59,6 +59,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
           <span style="font-size:13px;font-weight:600">${rs.isPreview ? 'Draft Preview' : `Published Guide · v${esc(activeSnapshot?.number || '1.0')}`}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          ${renderThemeToggleHtml('rd-theme-btn', true)}
           ${rs.isPreview ? `<button class="btn btn-sm" id="rd-copy-preview-btn" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff">${icon('share', 13)} Copy preview link</button>` : ''}
           <button class="btn btn-sm" data-rd-dev="desktop" aria-pressed="${rs.device === 'desktop'}" style="${rs.device === 'desktop' ? 'background:var(--k-blue);border-color:var(--k-blue);color:#FFFFFF' : 'background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff'}">${icon('monitor', 13)} Desktop</button>
           <button class="btn btn-sm" data-rd-dev="tablet" aria-pressed="${rs.device === 'tablet'}" style="${rs.device === 'tablet' ? 'background:var(--k-blue);border-color:var(--k-blue);color:#FFFFFF' : 'background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff'}">${icon('tablet', 13)} Tablet (768)</button>
@@ -137,7 +138,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
                 <span class="eyebrow">${esc(STATE.brandKit.orgName)} · GUIDE v${esc(data.number)}</span>
                 <span class="badge ${rs.isPreview ? 'badge-review' : 'badge-published'}">${rs.isPreview ? 'Draft Preview' : 'Published'}</span>
               </div>
-              <h1 style="font-size:32px;line-height:38px;color:var(--g-secondary)">${esc(data.title)}</h1>
+              <h1 style="font-size:32px;line-height:38px;color:var(--g-secondary-ink)">${esc(data.title)}</h1>
               <p style="margin:0;color:var(--text-2);font-size:15.5px;line-height:23px">${esc(data.description || 'Interactive step-by-step enterprise guide.')}</p>
               <div style="display:flex;gap:16px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);justify-content:${centeredCover ? 'center' : 'flex-start'}">
                 <span class="meta"><strong>Author:</strong> ${esc(activeMeta.authorName)}</span>
@@ -149,13 +150,13 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
             <div class="reader-cover-preview">
               <div class="reader-cover-thumb">${renderMockScreen(firstSt.screenKey || 'default', firstSt.mediaUrl, false)}</div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <span class="meta" style="font-weight:600;color:var(--k-black)">Preview · Step 1: ${esc(firstSt.title || 'Overview')}</span>
+                <span class="meta" style="font-weight:600;color:var(--text)">Preview · Step 1: ${esc(firstSt.title || 'Overview')}</span>
                 <span class="meta">${steps.length} steps</span>
               </div>
             </div>
           </div>
-          <div style="padding:10px 28px;background:#F5F5F5;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-3)">
-            ${kantarWordmark('#1E1E1E', 12)}
+          <div style="padding:10px 28px;background:var(--surface-2);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-3)">
+            ${kantarWordmark('currentColor', 12)}
             <span>${esc(STATE.brandKit.pdfFooter)}</span>
           </div>
         </article>
@@ -200,7 +201,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
                 <div class="reader-step-bar" aria-hidden="true"><div style="height:100%;width:${pct}%;background:var(--g-primary)"></div></div>
                 <span class="meta">${pct}%</span>
               </div>
-              <h1 id="rd-step-heading" tabindex="-1" style="font-size:22px;line-height:28px;color:var(--g-secondary)">${esc(st.title)}</h1>
+              <h1 id="rd-step-heading" tabindex="-1" style="font-size:22px;line-height:28px;color:var(--g-secondary-ink)">${esc(st.title)}</h1>
             </div>
             ${zoomAnn ? `<button class="btn btn-sm" id="rd-zoom-toggle">${rs.zoomExpanded ? 'Zoom back in' : 'Show full screenshot'}</button>` : ''}
           </div>
@@ -222,7 +223,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
             <aside class="reader-guidance-panel" aria-label="Step instructions">
               <div class="reader-guidance-body">
                 <div class="eyebrow">What to do</div>
-                <p style="margin:0;font-size:15px;line-height:23px;color:var(--k-black)">${esc(st.instruction)}</p>
+                <p style="margin:0;font-size:15px;line-height:23px;color:var(--text)">${esc(st.instruction)}</p>
                 ${rs.outsideHint ? `<div class="callout-box callout-warning" role="status" style="font-size:12.5px;font-weight:600">Try clicking the highlighted orange target area on the screenshot.</div>` : ''}
                 ${(st.blocks || []).map(b => renderReaderBlock(b)).join('')}
               </div>
@@ -244,9 +245,9 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
           <header class="reader-header">
             <div style="display:flex;align-items:center;gap:12px;min-width:0">
               <button class="btn btn-sm reader-toc-toggle" id="rd-toc-btn" aria-expanded="${rs.tocOpen}">${icon('list', 14)} Contents</button>
-              ${kantarWordmark('#1E1E1E', 14)}
-              <span class="meta" style="border-left:1px solid #CACACA;padding-left:10px;white-space:nowrap">${esc(STATE.brandKit.orgName)}</span>
-              <span class="reader-header-title" style="border-left:1px solid #CACACA;padding-left:10px">${esc(data.title)}</span>
+              ${kantarWordmark('currentColor', 14)}
+              <span class="meta" style="border-left:1px solid var(--border);padding-left:10px;white-space:nowrap">${esc(STATE.brandKit.orgName)}</span>
+              <span class="reader-header-title" style="border-left:1px solid var(--border);padding-left:10px">${esc(data.title)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
               <input class="input" id="rd-search-in" type="search" value="${esc(rs.searchQuery)}" placeholder="Search steps…" style="width:190px;min-height:30px;padding:4px 9px" aria-label="Search guide" />

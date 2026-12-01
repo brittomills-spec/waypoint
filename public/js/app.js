@@ -1,5 +1,5 @@
 import { icon, esc, kantarWordmark } from './icons.js';
-import { STATE, applyBrandTokensToRoot, showToast, closeModal } from './state.js';
+import { STATE, applyBrandTokensToRoot, showToast, closeModal, renderThemeToggleHtml, toggleTheme } from './state.js';
 import { api, flushOfflineQueue } from './api.js';
 import {
   renderHomeView, renderLibraryView, renderTemplatesView,
@@ -80,7 +80,7 @@ function renderNavAndTopbar() {
       <div class="nav-logo-mark" aria-hidden="true">W</div>
       <div class="nav-brand-text" style="min-width:0">
         <div style="font-weight:700;font-size:14px;line-height:18px">Waypoint</div>
-        <div style="margin-top:2px">${kantarWordmark('#595959', 10)}</div>
+        <div style="margin-top:2px">${kantarWordmark('var(--text-3)', 10)}</div>
       </div>
     </div>
     <div style="flex:1;overflow-y:auto">
@@ -129,6 +129,7 @@ function renderNavAndTopbar() {
       <span class="badge badge-draft">${icon('shield', 12)} SSO · ${esc(STATE.role)}</span>
     </div>
     <div class="topbar-right">
+      ${renderThemeToggleHtml('top-theme-btn')}
       <button class="btn btn-primary" id="top-create-btn">${icon('plus', 15)} Create guide</button>
     </div>
   `;
@@ -173,7 +174,7 @@ function renderApp() {
 function renderProtoControls() {
   const root = document.getElementById('proto-controls');
   if (!STATE.protoOpen) {
-    root.innerHTML = `<button class="btn btn-sm" id="proto-toggle-btn" style="box-shadow:var(--elev-md);background:var(--text);color:#fff;border-color:var(--text)">${icon('sliders', 14)} Role &amp; Edge Controls</button>`;
+    root.innerHTML = `<button class="btn btn-sm" id="proto-toggle-btn" style="box-shadow:var(--elev-md);background:var(--k-black);color:#FFFFFF;border-color:var(--border-strong)">${icon('sliders', 14)} Role &amp; Edge Controls</button>`;
     document.getElementById('proto-toggle-btn').onclick = () => { STATE.protoOpen = true; renderProtoControls(); };
     return;
   }
@@ -236,6 +237,10 @@ function renderProtoControls() {
     showToast('SQLite database reset and re-seeded', 'ok');
   };
 }
+
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-theme-toggle]')) toggleTheme();
+});
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {

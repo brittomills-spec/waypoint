@@ -1,5 +1,5 @@
 import { icon, esc, renderMockScreen, isVideoUrl } from './icons.js';
-import { STATE, getActiveGuide, statusBadgeHtml, showToast, openModal, closeModal, copyGuideShareUrl } from './state.js';
+import { STATE, getActiveGuide, statusBadgeHtml, showToast, openModal, closeModal, copyGuideShareUrl, renderThemeToggleHtml } from './state.js';
 import { api, flushOfflineQueue, uploadMediaFile } from './api.js';
 
 const BLOCK_CATALOG = [
@@ -240,6 +240,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
           <button class="btn btn-sm" id="ed-copy-preview-btn" title="Copy shareable draft preview URL">${icon('share', 14)} Share link</button>
           <button class="btn btn-sm" id="ed-pdf-btn">${icon('download', 14)} PDF</button>
           <button class="btn btn-sm editor-inspector-toggle" id="ed-insp-toggle">${icon('sliders', 14)} Inspector</button>
+          ${renderThemeToggleHtml('ed-theme-btn')}
           ${primaryBtnHtml}
         </div>
       </header>
@@ -421,7 +422,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
             <strong style="text-transform:uppercase;font-size:11px">${esc(b.type)}</strong>
             ${b.verifyFlag ? `<span class="badge badge-warn">Verify fact</span>` : ''}
           </div>
-          <input class="input" data-block-text="${bi}" value="${esc(b.text)}" ${canEditGuide ? '' : 'readonly'} aria-label="${esc(b.type)} callout text" style="background:rgba(255,255,255,0.88)" />
+          <input class="input" data-block-text="${bi}" value="${esc(b.text)}" ${canEditGuide ? '' : 'readonly'} aria-label="${esc(b.type)} callout text" style="background:var(--surface);color:var(--text)" />
           ${b.verifyFlag && canEditGuide ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-sm" data-verify-keep="${bi}">Keep</button><button class="btn btn-danger-soft btn-sm" data-verify-del="${bi}">Remove</button></div>` : ''}
         </div>`;
     } else body = `<input class="input" data-block-text="${bi}" value="${esc(b.text)}" ${canEditGuide ? '' : 'readonly'} aria-label="${esc(b.type)} block text" />`;
@@ -505,7 +506,7 @@ export function createEditorController({ refreshBootstrap, openReader, openPdfMo
         <div style="display:flex;justify-content:space-between;align-items:center"><strong style="color:var(--ai-ink)">${esc(sug.command)}</strong><span class="badge badge-ai">Suggestion</span></div>
         <div class="meta">${esc(sug.scope)}</div>
         <div style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto">
-          ${sug.items.map(it => `<div style="padding:7px;background:#fff;border-radius:4px;border:1px solid var(--ai-border);font-size:12px"><strong>${esc(it.label)}</strong>${it.oldText ? `<div class="diff-old">${esc(it.oldText)}</div>` : ''}${it.newText ? `<div class="diff-new">${esc(it.newText)}</div>` : ''}</div>`).join('')}
+          ${sug.items.map(it => `<div style="padding:7px;background:var(--surface);border-radius:4px;border:1px solid var(--ai-border);font-size:12px"><strong>${esc(it.label)}</strong>${it.oldText ? `<div class="diff-old">${esc(it.oldText)}</div>` : ''}${it.newText ? `<div class="diff-new">${esc(it.newText)}</div>` : ''}</div>`).join('')}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn btn-ai btn-sm" id="cop-apply" ${canEditGuide ? '' : 'disabled'}>${esc(sug.applyLabel || 'Apply')}</button>
