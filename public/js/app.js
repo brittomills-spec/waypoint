@@ -96,10 +96,10 @@ function renderNavAndTopbar() {
         </div>
       `).join('')}
     </div>
-    <div style="padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px">
-      <div style="width:28px;height:28px;border-radius:50%;background:var(--k-blue-soft);color:var(--brand-link);display:grid;place-items:center;font-weight:700;font-size:11px;flex-shrink:0">${esc(STATE.currentUser.initials)}</div>
+    <div style="padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface-2)">
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--k-black);color:#fff;border:2px solid var(--k-blue-soft);display:grid;place-items:center;font-weight:700;font-size:11px;flex-shrink:0">${esc(STATE.currentUser.initials)}</div>
       <div class="nav-footer-text" style="min-width:0">
-        <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(STATE.currentUser.name)}</div>
+        <div style="font-size:12px;font-weight:700;color:var(--k-black);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(STATE.currentUser.name)}</div>
         <div class="meta">${esc(STATE.role)}</div>
       </div>
     </div>
@@ -113,10 +113,19 @@ function renderNavAndTopbar() {
   });
   document.getElementById('nav-backdrop').onclick = () => { STATE.mobileNavOpen = false; renderNavAndTopbar(); };
 
+  const routeNames = {
+    home: 'Home', 'my-guides': 'My Guides', workspace: 'Workspace Library', templates: 'Templates',
+    drafts: 'Drafts & In Review', published: 'Published Guides', shared: 'Shared with Me',
+    analytics: 'Analytics', 'brand-kit': 'Brand Kit', assets: 'Media Assets', team: 'Team & Roles', settings: 'Settings'
+  };
   topEl.innerHTML = `
     <div class="topbar-left">
       <button class="btn btn-ghost btn-icon mobile-menu-btn" id="mobile-nav-btn" aria-label="Open navigation menu">${icon('menu', 18)}</button>
-      <div style="font-size:14px;font-weight:600">Waypoint Enterprise</div>
+      <div class="topbar-crumb">
+        <span>Waypoint</span>
+        <span aria-hidden="true">/</span>
+        <strong>${esc(routeNames[STATE.route] || 'Workspace')}</strong>
+      </div>
       <span class="badge badge-draft">${icon('shield', 12)} SSO · ${esc(STATE.role)}</span>
     </div>
     <div class="topbar-right">

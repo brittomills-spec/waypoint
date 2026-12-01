@@ -33,8 +33,9 @@ export function renderHomeView(main, { refreshBootstrap, openCreateGuideModal, o
     <div class="page-wrap">
       <div class="page-header">
         <div>
+          <div class="eyebrow" style="color:var(--brand-link);margin-bottom:4px">${esc(STATE.brandKit?.orgName || 'Kantar')} Enablement Hub</div>
           <h1>Welcome back, ${esc(STATE.currentUser.name.split(' ')[0])}</h1>
-          <p class="meta" style="margin-top:4px">Turn screenshots, recordings, and process knowledge into governed, measurable guidance.</p>
+          <p class="meta" style="margin-top:4px">Turn screenshots, recordings, videos, and process knowledge into governed, measurable guidance.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn" id="home-tour-btn">${icon('sparkle', 15)} Start golden path (Power BI)</button>
@@ -82,7 +83,7 @@ export function renderHomeView(main, { refreshBootstrap, openCreateGuideModal, o
                 </div>
               ` : ''}
               ${reviewQueue.map(g => `
-                <div style="padding:12px;border-radius:var(--r-sm);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <div class="home-list-row">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px">
                       <span style="font-weight:600">${esc(g.title)}</span>
@@ -104,7 +105,7 @@ export function renderHomeView(main, { refreshBootstrap, openCreateGuideModal, o
             ${myDrafts.length ? `
               <div style="display:flex;flex-direction:column;gap:8px">
                 ${myDrafts.map(g => `
-                  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--border);border-radius:var(--r-sm);gap:10px">
+                  <div class="home-list-row">
                     <div style="min-width:0">
                       <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
                       <div class="meta">${g.steps.length} steps · ${esc(g.updatedAt)}</div>
@@ -125,16 +126,16 @@ export function renderHomeView(main, { refreshBootstrap, openCreateGuideModal, o
           </div>
         </div>
 
-        <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
           <h2>Enterprise quick actions</h2>
-          <p class="meta" style="margin:0">Every workflow follows separation of duties and organization-only privacy by default.</p>
-          <button class="btn" style="justify-content:flex-start" id="qa-upload">${icon('upload', 15)} Upload screenshots → AI draft</button>
-          <button class="btn" style="justify-content:flex-start" data-goto="templates">${icon('layout', 15)} Browse 9 template categories</button>
-          <button class="btn" style="justify-content:flex-start" data-goto="brand-kit">${icon('palette', 15)} Configure corporate Brand Kit</button>
-          <button class="btn" style="justify-content:flex-start" id="qa-reader">${icon('eye', 15)} Open published Power BI guide</button>
-          <div style="margin-top:4px;padding:10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border)">
-            <div style="font-size:12px;font-weight:600">Governance status</div>
-            <div class="meta" style="margin-top:3px">Public links: <strong>${STATE.org.allowPublicLinks ? 'Enabled' : 'Disabled by Org policy'}</strong><br/>AI training: <strong>Opted out (${esc(STATE.org.region)})</strong></div>
+          <p class="meta" style="margin:0 0 2px">Every workflow follows separation of duties and organization-only privacy by default.</p>
+          <button class="btn home-qa-btn" id="qa-upload"><span class="home-qa-icon">${icon('upload', 14)}</span> Upload screenshots → AI draft</button>
+          <button class="btn home-qa-btn" data-goto="templates"><span class="home-qa-icon" style="background:var(--ai-50);color:var(--ai-ink)">${icon('layout', 14)}</span> Browse 9 template categories</button>
+          <button class="btn home-qa-btn" data-goto="brand-kit"><span class="home-qa-icon" style="background:var(--k-orange-soft);color:#7C3800">${icon('palette', 14)}</span> Configure corporate Brand Kit</button>
+          <button class="btn home-qa-btn" id="qa-reader"><span class="home-qa-icon" style="background:var(--ok-50);color:var(--ok)">${icon('eye', 14)}</span> Open published Power BI guide</button>
+          <div style="margin-top:4px;padding:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">${icon('shield', 14)} Governance status</div>
+            <div class="meta">Public links: <strong>${STATE.org.allowPublicLinks ? 'Enabled' : 'Disabled by Org policy'}</strong><br/>AI training: <strong>Opted out (${esc(STATE.org.region)})</strong></div>
           </div>
         </div>
       </div>
