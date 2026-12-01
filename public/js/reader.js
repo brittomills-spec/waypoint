@@ -118,7 +118,7 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
       );
     };
     const renderSearchResultsHtml = (query, matches) => query.trim() ? `
-      <div style="max-width:1140px;margin:12px auto 0;padding:0 24px"><div class="card card-pad">
+      <div class="reader-search-wrap"><div class="card card-pad" style="padding:12px 16px">
         ${matches.length ? matches.map(m => `<button class="btn btn-sm" data-jump-step="${m.idx}" style="margin:2px">Step ${m.idx + 1}: ${esc(m.st.title)}</button>`).join('') : `<span class="meta">No results for "${esc(query)}" — logged as a content gap.</span>`}
       </div></div>
     ` : '';
@@ -126,20 +126,35 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
 
     let bodyHtml = '';
     if (rs.stepIndex === -1) {
+      const firstSt = steps[0] || {};
+      const centeredCover = STATE.brandKit.coverLayout === 'centered';
       bodyHtml = `
-        <article class="reader-step-card" style="padding:0;overflow:hidden;text-align:${STATE.brandKit.coverLayout === 'centered' ? 'center' : 'left'}">
+        <article class="reader-step-card" style="padding:0;overflow:hidden">
           ${kantarStrandHtml(6)}
-          <div style="padding:28px 28px 24px;display:flex;flex-direction:column;gap:14px">
-            <div style="display:flex;align-items:center;gap:8px;justify-content:${STATE.brandKit.coverLayout === 'centered' ? 'center' : 'flex-start'};flex-wrap:wrap">
-              <span class="eyebrow">${esc(STATE.brandKit.orgName)} · GUIDE v${esc(data.number)}</span>
-              <span class="badge badge-published">Published</span>
+          <div class="reader-cover-grid" style="text-align:${centeredCover ? 'center' : 'left'}">
+            <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+              <div style="display:flex;align-items:center;gap:8px;justify-content:${centeredCover ? 'center' : 'flex-start'};flex-wrap:wrap">
+                <span class="eyebrow">${esc(STATE.brandKit.orgName)} · GUIDE v${esc(data.number)}</span>
+                <span class="badge ${rs.isPreview ? 'badge-review' : 'badge-published'}">${rs.isPreview ? 'Draft Preview' : 'Published'}</span>
+              </div>
+              <h1 style="font-size:32px;line-height:38px;color:var(--g-secondary)">${esc(data.title)}</h1>
+              <p style="margin:0;color:var(--text-2);font-size:15.5px;line-height:23px">${esc(data.description || 'Interactive step-by-step enterprise guide.')}</p>
+              <div style="display:flex;gap:16px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);justify-content:${centeredCover ? 'center' : 'flex-start'}">
+                <span class="meta"><strong>Author:</strong> ${esc(activeMeta.authorName)}</span>
+                <span class="meta"><strong>Updated:</strong> ${esc(data.publishedAt)}</span>
+                <span class="meta"><strong>Length:</strong> ${steps.length} steps (~${estMin} min)</span>
+              </div>
+              <div style="padding-top:4px"><button class="btn btn-lg btn-primary" id="rd-start-btn">Start guide (Step 1 of ${steps.length})</button></div>
             </div>
-            <h1 style="font-size:32px;line-height:36px;color:var(--g-secondary)">${esc(data.title)}</h1>
-            <p style="margin:0;color:var(--text-3);font-size:16px">${esc(data.description || 'Interactive step-by-step enterprise guide.')}</p>
-            <div class="meta">Updated ${esc(data.publishedAt)} · Author: ${esc(activeMeta.authorName)} · ~${estMin} min (${steps.length} steps)</div>
-            <div><button class="btn btn-lg btn-primary" id="rd-start-btn">Start guide (Step 1 of ${steps.length})</button></div>
+            <div class="reader-cover-preview">
+              <div class="reader-cover-thumb">${renderMockScreen(firstSt.screenKey || 'default', firstSt.mediaUrl, false)}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span class="meta" style="font-weight:600;color:var(--k-black)">Preview · Step 1: ${esc(firstSt.title || 'Overview')}</span>
+                <span class="meta">${steps.length} steps</span>
+              </div>
+            </div>
           </div>
-          <div style="padding:10px 28px;background:#F5F5F5;border-top:1px solid #CACACA;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-3)">
+          <div style="padding:10px 28px;background:#F5F5F5;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-3)">
             ${kantarWordmark('#1E1E1E', 12)}
             <span>${esc(STATE.brandKit.pdfFooter)}</span>
           </div>
@@ -147,22 +162,27 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
       `;
     } else if (rs.stepIndex >= steps.length) {
       bodyHtml = `
-        <article class="reader-step-card">
-          <div style="display:flex;align-items:center;gap:8px;color:var(--ok)">${icon('check', 20)} <strong>Guide completed</strong></div>
-          <h1 style="font-size:24px">You’ve completed "${esc(data.title)}"</h1>
-          <div style="padding:14px;border-radius:var(--g-radius);background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
-            <strong>Was this guide helpful?</strong>
-            ${rs.feedbackSubmitted ? `<div class="badge badge-ok" style="align-self:flex-start">Feedback saved to analytics database!</div>` : `
-              <div style="display:flex;gap:8px"><button class="btn btn-primary" id="rd-fb-yes">Yes, this worked</button><button class="btn" id="rd-fb-no">No, I got stuck</button></div>
-              <div id="rd-fb-detail" hidden style="display:flex;flex-direction:column;gap:8px">
-                <label class="sr-only" for="rd-fb-reason">Reason guide was not helpful</label>
-                <select id="rd-fb-reason" class="select"><option>Unclear where to click</option><option>Outdated screenshot</option><option>Missing step</option></select>
-                <input id="rd-fb-note" class="input" placeholder="Optional note…" aria-label="Optional feedback note" />
-                <button class="btn btn-sm btn-primary" id="rd-fb-submit" style="align-self:flex-start">Submit feedback</button>
-              </div>
-            `}
+        <article class="reader-step-card" style="padding:26px 28px">
+          <div class="reader-complete-grid">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:8px;color:var(--ok)">${icon('check', 20)} <strong>Guide completed</strong></div>
+              <h1 style="font-size:26px;line-height:32px">You’ve completed "${esc(data.title)}"</h1>
+              <p class="meta" style="margin:0;font-size:13.5px">All ${steps.length} steps reviewed. You can restart the walkthrough or download an A4 Landscape PDF copy for offline reference.</p>
+              <div style="display:flex;gap:8px;padding-top:4px;flex-wrap:wrap"><button class="btn" id="rd-restart-btn">Start over</button>${activeMeta.audience?.pdf !== false ? `<button class="btn btn-primary" id="rd-done-pdf">${icon('download', 14)} Export PDF</button>` : ''}</div>
+            </div>
+            <div style="padding:16px;border-radius:var(--g-radius);background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
+              <strong>Was this guide helpful?</strong>
+              ${rs.feedbackSubmitted ? `<div class="badge badge-ok" style="align-self:flex-start">Feedback saved to analytics database!</div>` : `
+                <div style="display:flex;gap:8px"><button class="btn btn-primary" id="rd-fb-yes">Yes, this worked</button><button class="btn" id="rd-fb-no">No, I got stuck</button></div>
+                <div id="rd-fb-detail" hidden style="display:flex;flex-direction:column;gap:8px">
+                  <label class="sr-only" for="rd-fb-reason">Reason guide was not helpful</label>
+                  <select id="rd-fb-reason" class="select"><option>Unclear where to click</option><option>Outdated screenshot</option><option>Missing step</option></select>
+                  <input id="rd-fb-note" class="input" placeholder="Optional note…" aria-label="Optional feedback note" />
+                  <button class="btn btn-sm btn-primary" id="rd-fb-submit" style="align-self:flex-start">Submit feedback</button>
+                </div>
+              `}
+            </div>
           </div>
-          <div style="display:flex;gap:8px"><button class="btn" id="rd-restart-btn">Start over</button>${activeMeta.audience?.pdf !== false ? `<button class="btn" id="rd-done-pdf">${icon('download', 14)} Export PDF</button>` : ''}</div>
         </article>
       `;
     } else {
@@ -173,28 +193,44 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
       const gBtnInk = getContrastInk(STATE.brandKit.primary);
       bodyHtml = `
         <article class="reader-step-card" aria-labelledby="rd-step-heading">
-          <div style="display:flex;justify-content:space-between"><span style="font-size:12px;font-weight:700;color:var(--brand-link)">STEP ${rs.stepIndex + 1} OF ${steps.length}</span><span class="meta">${pct}%</span></div>
-          <div style="height:5px;background:var(--bg);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--g-primary)"></div></div>
-          <h1 id="rd-step-heading" tabindex="-1" style="font-size:22px;line-height:28px;color:var(--g-secondary)">${esc(st.title)}</h1>
-          <div class="canvas-frame" id="rd-canvas" role="region" aria-label="Step media: ${esc(st.altText || st.title)}" style="border-radius:var(--g-radius)">
-            <div class="canvas-media-layer" style="${zoomTx}">${renderMockScreen(st.screenKey, st.mediaUrl, true)}</div>
-            <div class="canvas-ann-layer ${isVideoUrl(st.mediaUrl) ? 'has-video tool-select' : ''}" style="cursor:default">
-              ${(st.annotations || []).map(a => {
-                if (a.type === 'blur') return `<div class="ann-item ann-blur burned" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%"></div>`;
-                if (a.type === 'hotspot') return `<button class="reader-hotspot-btn" data-rd-hotspot="${a.id}" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%" aria-label="${esc(a.label || st.title)} — next step"><span class="ann-hotspot-beacon"></span></button>`;
-                if (a.type === 'highlight') return `<div class="ann-item ann-highlight" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%"></div>`;
-                if (a.type === 'callout') return `<div class="ann-item ann-callout" style="left:${a.x}%;top:${a.y}%">${esc(a.label)}</div>`;
-                return '';
-              }).join('')}
+          <div class="reader-step-topbar">
+            <div style="min-width:0;flex:1">
+              <div class="reader-step-progress-meta">
+                <span style="font-size:11.5px;font-weight:700;color:var(--brand-link);letter-spacing:0.04em">STEP ${String(rs.stepIndex + 1).padStart(2, '0')} OF ${String(steps.length).padStart(2, '0')}</span>
+                <div class="reader-step-bar" aria-hidden="true"><div style="height:100%;width:${pct}%;background:var(--g-primary)"></div></div>
+                <span class="meta">${pct}%</span>
+              </div>
+              <h1 id="rd-step-heading" tabindex="-1" style="font-size:22px;line-height:28px;color:var(--g-secondary)">${esc(st.title)}</h1>
             </div>
+            ${zoomAnn ? `<button class="btn btn-sm" id="rd-zoom-toggle">${rs.zoomExpanded ? 'Zoom back in' : 'Show full screenshot'}</button>` : ''}
           </div>
-          ${zoomAnn ? `<div><button class="btn btn-sm" id="rd-zoom-toggle">${rs.zoomExpanded ? 'Zoom back in' : 'Show full screenshot'}</button></div>` : ''}
-          ${rs.outsideHint ? `<div class="meta" role="status" style="color:var(--warn);font-weight:600">Try clicking the highlighted orange target area on the screenshot.</div>` : ''}
-          <p style="margin:0;font-size:15px;line-height:22px">${esc(st.instruction)}</p>
-          ${(st.blocks || []).map(b => renderReaderBlock(b)).join('')}
-          <div class="reader-inline-nav" style="display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border)">
-            <button class="btn" id="rd-prev-btn">${icon('chevronLeft', 15)} Back</button>
-            <button class="btn" id="rd-next-btn" style="background:var(--g-primary);border-color:var(--g-primary);color:${gBtnInk}">${rs.stepIndex === steps.length - 1 ? 'Finish guide' : 'Next'} ${icon('chevronRight', 15)}</button>
+          <div class="reader-step-split">
+            <div class="reader-media-stage">
+              <div class="canvas-frame" id="rd-canvas" role="region" aria-label="Step media: ${esc(st.altText || st.title)}" style="border-radius:var(--g-radius)">
+                <div class="canvas-media-layer" style="${zoomTx}">${renderMockScreen(st.screenKey, st.mediaUrl, true)}</div>
+                <div class="canvas-ann-layer ${isVideoUrl(st.mediaUrl) ? 'has-video tool-select' : ''}" style="cursor:default">
+                  ${(st.annotations || []).map(a => {
+                    if (a.type === 'blur') return `<div class="ann-item ann-blur burned" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%"></div>`;
+                    if (a.type === 'hotspot') return `<button class="reader-hotspot-btn" data-rd-hotspot="${a.id}" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%" aria-label="${esc(a.label || st.title)} — next step"><span class="ann-hotspot-beacon"></span></button>`;
+                    if (a.type === 'highlight') return `<div class="ann-item ann-highlight" style="left:${a.x}%;top:${a.y}%;width:${a.w}%;height:${a.h}%"></div>`;
+                    if (a.type === 'callout') return `<div class="ann-item ann-callout" style="left:${a.x}%;top:${a.y}%">${esc(a.label)}</div>`;
+                    return '';
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+            <aside class="reader-guidance-panel" aria-label="Step instructions">
+              <div class="reader-guidance-body">
+                <div class="eyebrow">What to do</div>
+                <p style="margin:0;font-size:15px;line-height:23px;color:var(--k-black)">${esc(st.instruction)}</p>
+                ${rs.outsideHint ? `<div class="callout-box callout-warning" role="status" style="font-size:12.5px;font-weight:600">Try clicking the highlighted orange target area on the screenshot.</div>` : ''}
+                ${(st.blocks || []).map(b => renderReaderBlock(b)).join('')}
+              </div>
+              <div class="reader-inline-nav">
+                <button class="btn" id="rd-prev-btn">${icon('chevronLeft', 15)} Back</button>
+                <button class="btn" id="rd-next-btn" style="background:var(--g-primary);border-color:var(--g-primary);color:${gBtnInk}">${rs.stepIndex === steps.length - 1 ? 'Finish guide' : 'Next'} ${icon('chevronRight', 15)}</button>
+              </div>
+            </aside>
           </div>
         </article>
       `;
@@ -206,13 +242,14 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
       <div class="reader-viewport-stage ${rs.device === 'desktop' ? 'mode-live' : ''}">
         <div class="reader-device-frame ${frameCls}">
           <header class="reader-header">
-            <div style="display:flex;align-items:center;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0">
               <button class="btn btn-sm reader-toc-toggle" id="rd-toc-btn" aria-expanded="${rs.tocOpen}">${icon('list', 14)} Contents</button>
               ${kantarWordmark('#1E1E1E', 14)}
-              <span class="meta" style="border-left:1px solid #CACACA;padding-left:10px">${esc(STATE.brandKit.orgName)}</span>
+              <span class="meta" style="border-left:1px solid #CACACA;padding-left:10px;white-space:nowrap">${esc(STATE.brandKit.orgName)}</span>
+              <span class="reader-header-title" style="border-left:1px solid #CACACA;padding-left:10px">${esc(data.title)}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px">
-              <input class="input" id="rd-search-in" type="search" value="${esc(rs.searchQuery)}" placeholder="Search steps…" style="width:160px;padding:4px 8px" aria-label="Search guide" />
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <input class="input" id="rd-search-in" type="search" value="${esc(rs.searchQuery)}" placeholder="Search steps…" style="width:190px;min-height:30px;padding:4px 9px" aria-label="Search guide" />
               <button class="btn btn-sm" id="rd-copy-link">${icon('copy', 13)} Copy link</button>
               ${activeMeta.audience?.pdf !== false ? `<button class="btn btn-sm" id="rd-pdf-btn">${icon('download', 13)} PDF</button>` : ''}
             </div>
@@ -220,10 +257,11 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
           <div id="rd-search-results">${renderSearchResultsHtml(rs.searchQuery, searchMatches)}</div>
           <div class="reader-layout">
             <nav class="reader-toc ${rs.tocOpen ? 'open-overlay' : ''}" aria-label="Table of contents">
+              <div class="eyebrow" style="padding:2px 9px 6px">Contents (${steps.length})</div>
               <button class="reader-toc-btn" data-jump-step="-1" aria-current="${rs.stepIndex === -1 ? 'step' : 'false'}">Overview</button>
-              ${steps.map((st, idx) => `<button class="reader-toc-btn" data-jump-step="${idx}" aria-current="${rs.stepIndex === idx ? 'step' : 'false'}"><span style="width:18px;text-align:center;font-weight:700">${rs.visited[idx] ? '✓' : idx + 1}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st.title)}</span></button>`).join('')}
+              ${steps.map((st, idx) => `<button class="reader-toc-btn" data-jump-step="${idx}" aria-current="${rs.stepIndex === idx ? 'step' : 'false'}"><span style="width:20px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums">${rs.visited[idx] ? '✓' : String(idx + 1).padStart(2, '0')}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st.title)}</span></button>`).join('')}
             </nav>
-            <div>${bodyHtml}</div>
+            <div style="min-width:0">${bodyHtml}</div>
           </div>
           ${rs.stepIndex >= 0 && rs.stepIndex < steps.length ? `<div class="reader-sticky-mobile-nav"><button class="btn" id="rd-mob-prev">Back</button><button class="btn" id="rd-mob-next" style="background:var(--g-primary);border-color:var(--g-primary);color:${gMobInk}">Next</button></div>` : ''}
         </div>
@@ -272,6 +310,12 @@ export function createReaderController({ refreshBootstrap, renderApp }) {
     document.getElementById('rd-next-btn')?.addEventListener('click', goNext);
     document.getElementById('rd-mob-prev')?.addEventListener('click', goPrev);
     document.getElementById('rd-mob-next')?.addEventListener('click', goNext);
+    root.onkeydown = e => {
+      if (document.getElementById('modal-root')?.innerHTML) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO'].includes(e.target?.tagName)) return;
+      if (e.key === 'ArrowLeft' && rs.stepIndex > -1) { e.preventDefault(); goPrev(); }
+      else if (e.key === 'ArrowRight' && rs.stepIndex >= 0 && rs.stepIndex < steps.length) { e.preventDefault(); goNext(); }
+    };
     document.querySelectorAll('[data-rd-hotspot]').forEach(b => b.onclick = e => { e.stopPropagation(); goNext(); });
     document.getElementById('rd-canvas')?.addEventListener('click', e => {
       if (e.target.tagName === 'VIDEO' || isVideoUrl(steps[rs.stepIndex]?.mediaUrl)) return;
